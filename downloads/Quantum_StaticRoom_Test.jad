@@ -5,4 +5,4 @@ MIDlet-1: Room A-B,,code.Rendering.StaticRoomPreview
 MicroEdition-Configuration: CLDC-1.1
 MicroEdition-Profile: MIDP-2.0
 MIDlet-Jar-URL: Quantum_StaticRoom_Test.jar
-MIDlet-Jar-Size: 7899527
+MIDlet-Jar-Size: 7899450
