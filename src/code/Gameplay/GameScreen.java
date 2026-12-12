@@ -12,11 +12,13 @@ import code.HUD.GUIScreen;
 import code.HUD.GameHelp;
 import code.HUD.Menu;
 import code.HUD.PauseScreen;
+import code.HUD.RendererErrorScreen;
 import code.HUD.TitleScreen;
 import code.Math.Matrix;
 import code.Math.Vector3D;
 import code.Rendering.Camera;
 import code.Rendering.DirectX7;
+import code.Rendering.ScreenImages;
 import code.Rendering.Meshes.Mesh;
 import code.utils.*;
 import code.utils.canvas.*;
@@ -46,6 +48,7 @@ public final class GameScreen extends MyCanvas {
     public static boolean bloom = false;
 
     private boolean finishDraw = true;
+    private ScreenImages foreground;
     private Object lookAtObj = null;
     public long musTime = 0, usmem = 0;
     public Vector3D newPos;
@@ -184,6 +187,7 @@ public final class GameScreen extends MyCanvas {
             newPos = null;
             lookAtObj = null;
             delayDialogs.removeAllElements();
+            foreground=null;
             scene.destroy();
             scene = null;
             Asset.clear();
@@ -226,88 +230,12 @@ public final class GameScreen extends MyCanvas {
 
     }
 
-    private void applyVignette(int[] scr) {
-        int size = Math.min(scr.length, vignette.length);
-        int i = 0;
-        int d, c;
-        while(size - i >= 8) {
-            d = vignette[i] + 128;
-            c = scr[i];
-            scr[i] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+1];
-            scr[i+1] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            d = vignette[i+2] + 128;
-            c = scr[i+2];
-            scr[i+2] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+3];
-            scr[i+3] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            d = vignette[i+4] + 128;
-            c = scr[i+4];
-            scr[i+4] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+5];
-            scr[i+5] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            d = vignette[i + 6] + 128;
-            c = scr[i+6];
-            scr[i+6] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+7];
-            scr[i+7] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            i += 8;
-        }
-        
-        while(i < size) {
-            d = vignette[i] + 128;
-            c = scr[i];
-            scr[i] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            i++;
-        }
-    }
-
-    public final void applySub(int[] scr) {
-        int l = 0xff;//(int)((time/20)%511);
-        int i = scr.length - 1;
-
-        while(i >= 5) {
-            int col = scr[i];
-            col = ((((col & 0xFF00FF) * l) & 0xFE00FE00)
-                    | (((col & 0xFF00) * l) & 0xFE0000)) >>> 7;
-            scr[i] = col | ((col >> 8) & 0x010101) * 0xff; // Лимитер
-            col = scr[i - 1];
-            col = ((((col & 0xFF00FF) * l) & 0xFE00FE00)
-                    | (((col & 0xFF00) * l) & 0xFE0000)) >>> 7;
-            scr[i - 1] = col | ((col >> 8) & 0x010101) * 0xff; // Лимитер
-            col = scr[i - 2];
-            col = ((((col & 0xFF00FF) * l) & 0xFE00FE00)
-                    | (((col & 0xFF00) * l) & 0xFE0000)) >>> 7;
-            scr[i - 2] = col | ((col >> 8) & 0x010101) * 0xff; // Лимитер
-            col = scr[i - 3];
-            col = ((((col & 0xFF00FF) * l) & 0xFE00FE00)
-                    | (((col & 0xFF00) * l) & 0xFE0000)) >>> 7;
-            scr[i - 3] = col | ((col >> 8) & 0x010101) * 0xff; // Лимитер
-            col = scr[i - 4];
-            col = ((((col & 0xFF00FF) * l) & 0xFE00FE00)
-                    | (((col & 0xFF00) * l) & 0xFE0000)) >>> 7;
-            scr[i - 4] = col | ((col >> 8) & 0x010101) * 0xff; // Лимитер
-            col = scr[i - 5];
-            col = ((((col & 0xFF00FF) * l) & 0xFE00FE00)
-                    | (((col & 0xFF00) * l) & 0xFE0000)) >>> 7;
-            scr[i - 5] = col | ((col >> 8) & 0x010101) * 0xff; // Лимитер
-            i -= 6;
-        }
-
-        while(i >= 0) {
-            int col = scr[i];
-            col = ((((col & 0xFF00FF) * l) & 0xFE00FE00)
-                    | (((col & 0xFF00) * l) & 0xFE0000)) >>> 7;
-            scr[i] = col | ((col >> 8) & 0x010101) * 0xff;
-            i--;
-        }
-    }
-
     public final void paint(Graphics g) {
         if(paused || !run || !finishDraw) return;
         finishDraw = false;
         
         DirectX7 g3d = scene.getG3D();
+        if(wg != null) wg.setRenderer(Main.renderer);
         
         boolean redrawInfo = changed;
         if(!redrawInfo) g.setClip(0, height / 2 - g3d.getHeight() / 2, width, g3d.getHeight());
@@ -336,8 +264,11 @@ public final class GameScreen extends MyCanvas {
         g.translate(0, 0);
         
         boolean playerDied = player.isDead();
+        boolean nativeWeather = false;
         int playerHeight = player.getEyesHeight();
 
+        g3d.requireM3G();
+        g3d.beginFrameStats();
         Matrix playerMat = player.getCharacter().getTransform();
         int renderFrom;
         player.setCamera(g3d);
@@ -427,71 +358,90 @@ public final class GameScreen extends MyCanvas {
                 scene.render(g, partsMass, player);
             } else scene.render(g, renderFrom, player);
 
-            g3d.render();
+            nativeWeather=g3d.renderGameFrameImage(vignette,playerDied,player.isDamaged(),
+                    scene.getHouse(),renderFrom,wg==null?null:wg.prepareM3G(g3d));
+            if(wg!=null && !nativeWeather)
+                throw new IllegalStateException("native weather was not submitted");
             g3d.shootIntensity -= QFPS.frameTime;
             if(g3d.shootIntensity < 0) g3d.shootIntensity = 0;
             
-            if(lighting && !player.character.underRoof && wg != null) {
-				Camera cam = player.getCamera();
-				wg.lightingEffect(g3d, cam != null ? cam.currentRotX : player.rotateX);
-			}
-
-            if(vignette != null) applyVignette(g3d.getDisplay()); //maybe i should remove all these vignette stuff?
         } catch (Exception ext) {
-            if(DeveloperMenu.debugMode) ext.printStackTrace();
+            showRendererFailure(ext.toString());
+            return;
+        } catch (OutOfMemoryError ext) {
+            showRendererFailure("not enough memory for M3G frame");
+            return;
         }
         
         int screenY = (height - g3d.getHeight()) / 2;
-        try {
-            if(playerDied) deathScr(g3d.getDisplay());
-            if(player.isDamaged()) damageScr(g3d.getDisplay());
-            if(bloom) fastbloomScr(g3d);
-            if(doubleBright) applySub(scene.getG3D().display);
-        } catch (Exception ext) {
-            if(DeveloperMenu.debugMode) ext.printStackTrace();
-        }
+        // Scaled viewport rect (M3G_SCREEN_SCALE<100): centered sub-area of the
+        // scene band; weapon/sight sprites live inside it, not on the full canvas.
+        int vScale = Main.m3gScreenScale;
+        int vW = g3d.getWidth() * vScale / 100, vH = g3d.getHeight() * vScale / 100;
+        int vX = (g3d.getWidth() - vW) / 2, vY = screenY + (g3d.getHeight() - vH) / 2;
         
         try {
             scene.flush(g, 0, screenY);
         } catch (Exception ext) {
-            if(DeveloperMenu.debugMode) ext.printStackTrace();
+            showRendererFailure(ext.toString());
+            return;
+        } catch (OutOfMemoryError ext) {
+            showRendererFailure("not enough memory for M3G presentation");
+            return;
         }
 
         if(DeveloperMenu.drawPortals) scene.house.drawPortals(g, 0, screenY);
 
         if(wg != null) {
             g.clipRect(0, screenY, g3d.getWidth(), g3d.getHeight());
-            wg.paint(g, screenY);
+            wg.paintAfterScene(g, screenY, g3d.getRenderer(), nativeWeather);
             g.clipRect(0, 0, width, height);
             if(!redrawInfo) g.setClip(0, screenY, width, g3d.getHeight());
         }
 
-        if(overlay != null) {
-            if(System.currentTimeMillis() - overlayStart < overlayTimeOut) {
-                g.drawImage(overlay, getWidth() / 2, getHeight() / 2, 3);
-            } else overlay = null;
+        try {
+            if(foreground==null) foreground=new ScreenImages();
+            foreground.reset(width,height);
+            foreground.setClip(g.getClipX(),g.getClipY(),g.getClipWidth(),g.getClipHeight());
+            if(overlay != null) {
+                if(System.currentTimeMillis() - overlayStart < overlayTimeOut) {
+                    foreground.drawImage(overlay, getWidth() / 2, getHeight() / 2, 3);
+                } else overlay = null;
+            }
+
+            if(!Main.hideHud) {
+
+                if(!playerDied && player.arsenal.current != -1) {
+                    g.setClip(vX, vY, vW, vH);
+                    foreground.setClip(g.getClipX(),g.getClipY(),g.getClipWidth(),g.getClipHeight());
+
+                    if(player.show2D()) player.arsenal.drawWeaponNative(foreground, vX, vY, vW, vH, this);
+                    player.arsenal.drawReloadAnimationNative(foreground, g, vX, vY, vW, vH);
+                
+                    g.setClip(0, 0, width, height);
+                    if(!redrawInfo) g.setClip(0, screenY, width, g3d.getHeight());
+                    foreground.setClip(g.getClipX(),g.getClipY(),g.getClipWidth(),g.getClipHeight());
+                }
+            
+                if((weapon != null || !Main.hidesight) &&
+                        ((weapon != null && !player.zoom) || weapon == null || (player.canAttack() && !player.show2D()))
+                        ) {
+                    if(imgHand == null || lookAtObj == null || !MainCanvas.pstros) {
+                        foreground.drawImage(imgSight, vX + vW / 2, vY + vH / 2, 3);
+                    }
+                }
+            
+            }
+            g3d.renderCanvasImages(g,foreground);
+        } catch(Exception ex) {
+            if(foreground!=null) foreground.clear();
+            showRendererFailure(ex.toString());return;
+        } catch(OutOfMemoryError ex) {
+            if(foreground!=null) foreground.clear();
+            showRendererFailure("not enough memory for M3G foreground");return;
         }
 
         if(!Main.hideHud) {
-
-            if(!playerDied && player.arsenal.current != -1) {
-                g.setClip(0, screenY, g3d.getWidth(), g3d.getHeight());
-                
-                if(player.show2D()) player.arsenal.drawWeapon(g, screenY, g3d.getWidth(), g3d.getHeight(), this);
-                player.arsenal.drawReloadAnimation(g, screenY, g3d.getWidth(), g3d.getHeight());
-                
-                g.setClip(0, 0, width, height);
-                if(!redrawInfo) g.setClip(0, screenY, width, g3d.getHeight());
-            }
-            
-            if((weapon != null || !Main.hidesight) && 
-                    ((weapon != null && !player.zoom) || weapon == null || (player.canAttack() && !player.show2D()))
-                    ) {
-                if(imgHand == null || lookAtObj == null || !MainCanvas.pstros) {
-                    g.drawImage(imgSight, g3d.getWidth() / 2, screenY + g3d.getHeight() / 2, 3);
-                }
-            }
-            
             boolean lowAmmo, lowHP;
             lowAmmo = lowHP = false;
             
@@ -656,11 +606,39 @@ public final class GameScreen extends MyCanvas {
             if(DeveloperMenu.drawLevelPoints && DeveloperMenu.debugMode) scene.drawPoints(g, screenY, player);
         }
         
+        if(g3d.getRenderer()==DirectX7.M3G && DeveloperMenu.showFps) {
+            g.setClip(0,screenY,g3d.getWidth(),g3d.getHeight());
+            font.drawString(g,g3d.getM3GStatsText(System.currentTimeMillis()),2,screenY+2,20);
+        }
         run(begintime);
         finishDraw = true;
         QFPS.frame();
         repaint();
         //this.serviceRepaints();
+    }
+
+    /** A failed scene is not presented and simulation does not advance unseen. */
+    private void showRendererFailure(String message) {
+        finishDraw=true;
+        paused=true;
+        keys.reset();
+        stop();
+        if(Main.musicPlayer.hasPlayer()) {
+            musTime=Main.musicPlayer.getTime();
+            stopMus();
+        }
+        QFPS.miniReset();
+        Main.setCurrent(new RendererErrorScreen(main,this,message));
+    }
+
+    public void retryRenderer() {
+        scene.getG3D().retryM3G();
+        keys.reset();
+        paused=false;
+        finishDraw=true;
+        start();
+        Main.setCurrent(this);
+        if(Main.isMusic) startMus(musTime);
     }
 
     protected final void pointerPressed(int x, int y) {
@@ -690,44 +668,7 @@ public final class GameScreen extends MyCanvas {
 		changed = true;
     }
     
-    private void fastbloomScr(DirectX7 g3d) {
-        int scr[] = g3d.getDisplay();
-
-        int rgb2[] = new int[g3d.getHeight() / 10 * g3d.getWidth() / 10];
-        ImageResize.bilinearResizeRGBnA_toLow(scr, rgb2, g3d.getWidth(), g3d.getHeight(), g3d.getWidth() / 10, g3d.getHeight() / 10);
-        for(int i = 0; i < rgb2.length; i++) {
-            int col = rgb2[i];
-            rgb2[i] = ((((col & 0xFF00FF) * (127) + (0xff000000 & 0xFF00FF) * 128) & 0xFF00FF00) | (((col & 0x00FF00) * (127) + (0xff000000 & 0x00FF00) * 128) & 0x00FF0000)) >>> 8;
-        }
-
-        int rgb3[] = new int[scr.length];
-        ImageResize.bilinearResizeRGBnA(rgb2, rgb3, g3d.getWidth() / 10, g3d.getHeight() / 10, g3d.getWidth(), g3d.getHeight());
-        rgb2 = null;
-
-        for(int i = 0; i < scr.length; i++) {
-            int col = (scr[i] & 0xFEFEFE) + (rgb3[i] & 0xFEFEFE);  //add color
-            scr[i] = col | (((col >> 8) & 0x010101) * 0xFF);  //clamp color to 0 - 255
-        }
-        rgb3 = null;
-    }
     
-    private void damageScr(int[] scr) {
-        for(int i = 0; i < scr.length; i++) {
-            scr[i] = scr[i] & 0xffff0000;
-        }
-    }
-
-    private void deathScr(int[] scr) {
-        for(int i = 0; i < scr.length; ++i) {
-            int col = scr[i];
-            int r = (col) >> 16 & 0xff;
-            int g = col >> 8 & 0xff;
-            col &= 255;
-            col = (r + g + col) / 3;
-            scr[i] = col << 16 | col << 8 | col;
-        }
-    }
-
     protected final void pointerDragged(int x, int y) {
         if(paused || MainCanvas.pstros) return;
         dirX += (x - pointerX) * 200;
@@ -1127,7 +1068,13 @@ public final class GameScreen extends MyCanvas {
         
         stop();
         QFPS.miniReset();
-        Main.setCurrent(new PauseScreen(main, this, scene.getG3D().getDisplay(), musTime));
+        try {
+            Main.setCurrent(new PauseScreen(main, this, scene.getG3D().getDisplay(), musTime));
+        } catch(Exception ex) {
+            showRendererFailure(ex.toString());
+        } catch(OutOfMemoryError ex) {
+            showRendererFailure("not enough memory for pause snapshot");
+        }
     }
     
     public void gameEnd() {
