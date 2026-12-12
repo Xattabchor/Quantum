@@ -5,7 +5,8 @@ Files
 - checkpoint_sign_atlas.png — compact 256x256 atlas, assembled from only the needed pieces of the supplied prop_ukazatel texture.
 
 Model: one mesh, 16 vertices, 0 triangles, 12 quads; all polygons use texture slot 0.
-Approximate dimensions: landscape plate 1014 x 500 x 40 units; square post 120 x 120 units; overall height 1750 units. The origin is at ground level under the sign center (X=0); the post sits behind the plate. The sign front faces +Z.
+Approximate dimensions: landscape plate 1014 x 500 x 40 units (Y=1500..2000); post 120 x 90 units, 1530 tall (Y=0..1530); overall height 2000 units. The origin is at ground level under the sign center (X=0); the post sits behind the plate. The sign front faces +Z.
+The post is stretched (vertex Y coordinates only, 16 vertices / 12 quads unchanged) so the plate sits above player eye level (1503), matching the in-game look: the plate bottom is at Y=1500.
 Target: the software Quantum renderer (texel = UV-byte * size >> 8, v=0 is the top of the texture). Text orientation was verified against that pipeline: the plate top maps to V=108 (the first text row), so the panel reads upright in-game.
 
 Packed atlas layout (all 256x256 pixels are assigned):
