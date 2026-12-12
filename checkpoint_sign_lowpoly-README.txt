@@ -6,6 +6,7 @@ Files
 
 Model: one mesh, 16 vertices, 0 triangles, 12 quads; all polygons use texture slot 0.
 Approximate dimensions: landscape plate 1014 x 500 x 40 units; square post 120 x 120 units; overall height 1750 units. The origin is at ground level under the sign center (X=0); the post sits behind the plate. The sign front faces +Z.
+Target: the software Quantum renderer (texel = UV-byte * size >> 8, v=0 is the top of the texture). Text orientation was verified against that pipeline: the plate top maps to V=108 (the first text row), so the panel reads upright in-game.
 
 Packed atlas layout (all 256x256 pixels are assigned):
 - V=0..107: rusty stand/post texture, rotated 90 degrees to pack tightly.

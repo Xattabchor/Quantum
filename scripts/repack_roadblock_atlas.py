@@ -4,9 +4,11 @@
 
 Motivation
 ----------
-texel = uv_byte * size / 256 in the engine, and the M3G path accepts only
-POT textures within maxTextureDimension (default 256). The old 512x512 atlas
-therefore never entered the native path, and its lower half was never sampled.
+texel = uv_byte * size / 256 in the engine (software rasterizer steps
+`size(au,..) * w >> 8` and samples `img[av * w + au]`, img[0] top-left, so
+v=0 is the top of the texture). The old 512x512 atlas wasted memory on the
+software path (RawImage stores one int per texel: 4 MB vs 1 MB at 256x256,
+huge for a J2ME heap) and its lower half was never sampled.
 
 Measured UV usage of the old atlas (texel = 2 * byte):
   - hedgehog faces (48 quads, both models): bytes u=0..63, v=0..63
@@ -209,7 +211,7 @@ def render(model, atlas, w=480, h=360, yaw=0.6, pitch=0.28):
         z1 = x * sy + z * cy
         y1 = y * cp - z1 * sp
         z2 = y * sp + z1 * cp
-        proj.append((x1, y1, z2))
+        proj.append((-x1, y1, z2))  # screen +x = camera right (right-handed view)
     scale = 0.16 * min(w, h) / 400.0
     cx, cyy = w / 2.0, h * 0.72
     screen = [(cx + px * scale, cyy - py * scale, pz) for (px, py, pz) in proj]
