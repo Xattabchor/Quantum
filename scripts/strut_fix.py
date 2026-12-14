@@ -40,6 +40,10 @@ def fix(path, imin, zcut, ybase):
             _n = _np.cross(_np.array(V[idxs[1]]) - _np.array(V[idxs[0]]), _np.array(V[idxs[2]]) - _np.array(V[idxs[0]]))
             if int(_np.argmax(np.abs(_n))) == 2 and max(gz) < zcut - 66:
                 continue
+            # грани с закрашенным отверстием/винтом (остров 0..55, 163..215) не трогаем
+            if any(u <= 55 and 163 <= v <= 215 for u, v in
+                   [(uvb[2*k], uvb[2*k+1]) for k in range(kind)]):
+                continue
             P = [np.array(V[i], float) for i in idxs]
             nrm = np.cross(P[1] - P[0], P[2] - P[0])
             ax = int(np.argmax(np.abs(nrm)))
