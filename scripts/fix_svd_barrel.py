@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Replace the SVD barrel wedge with a slim diamond-section cylinder z=55..93, UVs from the barrel island."""
+"""Replace the SVD barrel wedge with a slim dome-section cylinder z=55..93, bottom flush with the gas collar."""
 import struct, sys
 
-DIA = [(0, 1), (1, 0), (2, 1), (1, 2)]  # diamond cross-section (x, y), center (1,1)
+SEC = [(0, 1), (2, 1), (1, 2)]  # flat bottom y=1 (collar edge), apex y=2
 ZB, ZF = 55, 93
-UB, UF = 212, 243      # barrel island u: breech .. muzzle
-VBANDS = [(1, 3), (3, 5), (5, 8), (8, 10)]  # v slices per side face
+UB, UF = 212, 243
+VBANDS = [(1, 4), (4, 7), (7, 10)]
 UCAP, VCAP = 228, 6
 
 def parse(path):
@@ -68,30 +68,30 @@ for path in sys.argv[1:]:
         assert len(wedge) == 6, (path, wedge)
         F[:] = [f for fi, f in enumerate(F) if fi not in wedge]
         back, front = [], []
-        for (x, y) in DIA:
+        for (x, y) in SEC:
             V.append((x, y, ZB)); back.append(len(V) - 1)
-        for (x, y) in DIA:
+        for (x, y) in SEC:
             V.append((x, y, ZF)); front.append(len(V) - 1)
 
-        def add(idxs, uv, want_nz=None):
+        def add(idxs, uv, kind, want_nz=None):
             nx, ny, nz = newell(V, idxs)
             if want_nz is not None:
                 ok = (nz > 0) == (want_nz > 0)
             else:
                 cx = sum(V[i][0] for i in idxs) / len(idxs) - 1.0
-                cy = sum(V[i][1] for i in idxs) / len(idxs) - 1.0
+                cy = sum(V[i][1] for i in idxs) / len(idxs) - 1.3
                 ok = nx * cx + ny * cy > 0
             if not ok:
                 idxs = idxs[::-1]; uv = uv[::-1]
-            F.append([idxs, 4, None, uvb(uv)])
+            F.append([idxs, kind, None, uvb(uv)])
 
-        for k in range(4):
-            j = (k + 1) % 4
+        for k in range(3):
+            j = (k + 1) % 3
             v0, v1 = VBANDS[k]
             add([back[k], back[j], front[j], front[k]],
-                [(UB, v0), (UB, v1), (UF, v1), (UF, v0)])
-        add(back, [(UCAP, VCAP)] * 4, want_nz=-1)
-        add(front, [(UCAP, VCAP)] * 4, want_nz=+1)
+                [(UB, v0), (UB, v1), (UF, v1), (UF, v0)], 4)
+        add(back, [(UCAP, VCAP)] * 3, 3, want_nz=-1)
+        add(front, [(UCAP, VCAP)] * 3, 3, want_nz=+1)
     open(path, 'wb').write(write(meshes))
     for V, F in meshes:
         print(path, len(V), 'v', sum(1 for f in F if f[1] == 3), 't', sum(1 for f in F if f[1] == 4), 'q')
