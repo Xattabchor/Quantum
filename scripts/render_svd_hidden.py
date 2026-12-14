@@ -20,7 +20,8 @@ def render(V, F, eye, tgt, fl, W, H, cx, cy):
     r = norm([f[2], 0, -f[0]])
     u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
     items = []
-    for fi, (idxs, kind, pre) in enumerate(F):
+    for fi, fc in enumerate(F):
+        idxs = fc[0]
         pts3 = [V[i] for i in idxs]
         d = [sub(p, eye) for p in pts3]
         depth = sum(dot(p, f) for p in d) / len(d)
