@@ -4,9 +4,9 @@ import struct, sys
 
 SEC = [(0, 1), (2, 1), (1, 2)]  # flat bottom y=1 (collar edge), apex y=2
 ZB, ZF = 55, 93
-UB, UF = 201, 205
-VBANDS = [(98, 99), (99, 100), (100, 101)]
-UCAP, VCAP = 203, 99
+UB, UF = 212, 243
+VBANDS = [(1, 4), (4, 7), (7, 10)]
+UCAP, VCAP = 228, 6
 
 def parse(path):
     d = open(path, 'rb').read(); pos = 0
