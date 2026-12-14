@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Swap the current svd-v4a into army.3d: body (markers c0/c1) + V4a (marker c2), both meshes.
+"""Swap the current svd-v4a into army.3d: body (markers c0/c1) + V4a translated by OFF (marker c2), both meshes.
 
 Usage: build_army_swap.py <body-source.3d> <v4a.3d> <out.3d>
 body-source = hand-pose army with intact c0/c1/c2 markers, e.g.:
@@ -9,6 +9,7 @@ import struct, sys
 
 C2 = b'\x80\x00\x00\x02'
 BODY_V = 368
+OFF = (-27, 282, 87)   # SVD space -> army space (matches original rifle bbox)
 
 def parse(path):
     d = open(path, 'rb').read(); pos = 0
@@ -68,7 +69,7 @@ for mi, (BV, BF) in enumerate(body):
     NV, NF = v4a[0]
     vt = [f for f in NF if f[1] == 3]
     vq = [f for f in NF if f[1] == 4]
-    V = V + list(NV)
+    V = V + [(x + OFF[0], y + OFF[1], z + OFF[2]) for (x, y, z) in NV]
     def add(fs):
         res = []
         for k, f in enumerate(fs):
