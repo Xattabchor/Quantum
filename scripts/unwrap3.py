@@ -11,10 +11,11 @@ from drop_zero_faces import parse, write
 
 OLD = (212, 243, 1, 10)
 BOXES = {
-    'stvol':  (0, 120, 80, 88),
-    'mufta':  (172, 252, 80, 132),
-    'mushka': (12, 36, 92, 124),
+    'stvol':  (250, 256, 88, 183),   # оригинальный вертикальный стрип
+    'mufta':  (170, 246, 155, 180),  # оригинальный цилиндр
+    'mushka': (168, 193, 175, 192),  # оригинальный кронштейн
 }
+SWAP_UV = {'stvol': True, 'mufta': False, 'mushka': False}  # ствол: u<->v
 SIGHT = [
  {(2,3,88),(2,-1,88),(2,1,90)}, {(2,3,88),(2,1,90),(0,1,90)},
  {(2,3,88),(0,1,90),(2,-1,88)}, {(2,-1,88),(0,1,90),(2,1,90)},
@@ -50,8 +51,13 @@ def fix(path, dx=0, dy=0, dz=0):
             bx0, bx1, by0, by1 = BOXES[g]
             nu = b''
             for u, v in uvs:
-                u2 = (u - OLD[0]) / (OLD[1] - OLD[0]) * (bx1 - bx0) + bx0
-                v2 = (v - OLD[2]) / (OLD[3] - OLD[2]) * (by1 - by0) + by0
+                if SWAP_UV[g]:
+                    u, v = v, u
+                    u2 = (u - OLD[2]) / (OLD[3] - OLD[2]) * (bx1 - bx0) + bx0
+                    v2 = (v - OLD[0]) / (OLD[1] - OLD[0]) * (by1 - by0) + by0
+                else:
+                    u2 = (u - OLD[0]) / (OLD[1] - OLD[0]) * (bx1 - bx0) + bx0
+                    v2 = (v - OLD[2]) / (OLD[3] - OLD[2]) * (by1 - by0) + by0
                 nu += bytes([max(0, min(255, int(round(u2)))), max(0, min(255, int(round(v2))))])
             f[3] = nu
             n[g] += 1
