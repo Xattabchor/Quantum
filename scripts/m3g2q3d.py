@@ -257,6 +257,16 @@ def mat_rot(angle_deg, x, y, z):
             [z*x*C-y*s, z*y*C+x*s, z*z*C+c,   0],
             [0, 0, 0, 1]]
 
+def mat_quat(q):
+    """quaternion (x, y, z, w) -> rotation matrix (JSR-184 ORIENTATION tracks)."""
+    x, y, z, w = q
+    n = math.sqrt(x*x + y*y + z*z + w*w) or 1.0
+    x, y, z, w = x/n, y/n, z/n, w/n
+    return [[1-2*(y*y+z*z), 2*(x*y-z*w),   2*(x*z+y*w),   0],
+            [2*(x*y+z*w),   1-2*(x*x+z*z), 2*(y*z-x*w),   0],
+            [2*(x*z-y*w),   2*(y*z+x*w),   1-2*(x*x+y*y), 0],
+            [0, 0, 0, 1]]
+
 def node_matrix(obj, track_values):
     """Local matrix: T * R * S * G, track_values overrides comp fields."""
     comp = obj.get('comp')
@@ -269,8 +279,11 @@ def node_matrix(obj, track_values):
     if 'scale' in track_values:
         sx, sy, sz = track_values['scale']
     if 'orientation' in track_values:
-        oa, ox, oy, oz = track_values['orientation']
-    m = mat_mul(mat_t(tx, ty, tz), mat_mul(mat_rot(oa, ox, oy, oz), mat_s(sx, sy, sz)))
+        # animated orientation is a quaternion (x, y, z, w), NOT angle-axis
+        R = mat_quat(track_values['orientation'])
+    else:
+        R = mat_rot(oa, ox, oy, oz)
+    m = mat_mul(mat_t(tx, ty, tz), mat_mul(R, mat_s(sx, sy, sz)))
     if obj.get('generic'):
         g = obj['generic']
         gm = [[g[0],g[1],g[2],g[3]],[g[4],g[5],g[6],g[7]],
