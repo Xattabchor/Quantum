@@ -46,7 +46,7 @@ public class Scene {
    public boolean[] rmsBotsKilled;
    public Vector rmsObjects;
    public boolean[] rmsObjectsDestroyed;
-   public Dijkstra ways;
+    // ways вырезан — Dijkstra заменён на ближайший портал
    
    public Vector scriptsToExec;
    
@@ -65,7 +65,7 @@ public class Scene {
         this.max_enemy_count = max_enemy_count;
         this.frequency = frequency;
         countWorldSize(house);
-        if(genWays) ways = new Dijkstra(house);
+        // Dijkstra вырезан — пути считаются на лету через ближайший портал
         
         if (max_enemy_count < zombie_count) zombie_count = max_enemy_count;
         if (zombie_count < 1) zombie_count = 1;
@@ -618,8 +618,29 @@ if(dist<1600000000 && house.isNear(obj.getPart(),player.getPart())) obj.drawDebu
     
     
     public int getNext(int start, int finish) {
-        if(ways==null) return finish;
-        return ways.getNext(start, finish);
+        // упрощение ИИ: без Dijkstra — берём портал текущей комнаты, ближайший к центру целевой
+        if(start==finish) return finish;
+        Room[] rooms = house.getRooms();
+        if(start<0||start>=rooms.length||finish<0||finish>=rooms.length) return finish;
+        Room sr = rooms[start];
+        Portal[] ps = sr.getPortals();
+        if(ps==null||ps.length==0) return finish;
+        Room fr = rooms[finish];
+        int fx = (fr.getMinX()+fr.getMaxX())/2;
+        int fz = (fr.getMinZ()+fr.getMaxZ())/2;
+        int bestId = finish;
+        long bestDist = Long.MAX_VALUE;
+        for(int i=0;i<ps.length;i++){
+            Portal p = ps[i];
+            if(p==null||p.getRoom()==null) continue;
+            Room nr = p.getRoom();
+            int nx = (nr.getMinX()+nr.getMaxX())/2;
+            int nz = (nr.getMinZ()+nr.getMaxZ())/2;
+            long dx = (long)nx-fx; long dz = (long)nz-fz;
+            long d = dx*dx+dz*dz;
+            if(d<bestDist){ bestDist=d; bestId=nr.getId(); }
+        }
+        return bestId;
     }
     
     // getItemBags вырезан — инвентарь удалён
