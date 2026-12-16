@@ -34,10 +34,9 @@ public class WeaponCreator {
                         index);
 
                 wp.shoot = obj.get("SHOOT_SOUND");
-                if(wp.shoot != null && Main.isSounds && Main.sounds > 0) Asset.getSound(wp.shoot);
-                
                 wp.reload = obj.get("RELOAD_SOUND");
-                if(wp.reload != null && Main.isSounds && Main.sounds > 0) Asset.getSound(wp.reload);
+                // кэшируем Sound 1 раз — дальше Weapon.fire без Hashtable
+                try { wp.cacheSounds(); } catch (Exception ignored) {}
 
                 wp.newanim = obj.getInt("NEWFIREANIM", wp.newanim?1:0) == 1;
 

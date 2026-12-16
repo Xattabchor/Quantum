@@ -19,9 +19,11 @@ import code.Rendering.Meshes.Polygon3V;
 import code.Rendering.Meshes.Polygon4V;
 import code.Rendering.RenderObject;
 import code.utils.Asset;
+import code.utils.FrameClock;
 import code.utils.QFPS;
 import code.utils.ImageResize;
 import code.utils.Main;
+import code.utils.Sound;
 import java.util.Vector;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
@@ -69,6 +71,11 @@ public final class Weapon {
     public String shoot = null;
     public String reload = null;
     public boolean canShoot = true;
+    // кэш звуков — 1 Asset.getSound при создании оружия вместо 3× Hashtable на выстрел
+    private Sound shootSnd = null;
+    private Sound reloadSnd = null;
+    private int cachedVolume = -1;
+    private long lastShootMs = 0;
     public boolean ignoreSightOnDraw = false;
     public int attackIntensity = 256;   // Q8: 1.0 = 256 (было float 1.0F/5.0F)
     public boolean debugWeapon = false;
@@ -102,6 +109,15 @@ public final class Weapon {
 
     public final void reset() {
         imgWeapon = imgFire = sight = sightWeapon = null;
+    }
+
+    // вызывается WeaponCreator после установки shoot/reload — кэширует Sound 1 раз
+    public final void cacheSounds() {
+        if (shoot != null) shootSnd = Asset.getSound(shoot);
+        else shootSnd = null;
+        if (reload != null) reloadSnd = Asset.getSound(reload);
+        else reloadSnd = null;
+        cachedVolume = -1;
     }
 
     // ?
@@ -425,9 +441,20 @@ public final class Weapon {
                 frame = 0;
                 
                 if (shoot != null && Main.isSounds && Main.sounds != 0) {
-                    Asset.getSound(reload).stop();
-                    Asset.getSound(shoot).setVolume(Main.sounds);
-                    Asset.getSound(shoot).start();
+                    // кэш: без Hashtable, громкость только при смене, троттл 60мс от хрипа автомата
+                    long now = FrameClock.time();
+                    if (now - lastShootMs >= 60) {
+                        if (shootSnd == null && shoot != null) shootSnd = Asset.getSound(shoot);
+                        if (shootSnd != null) {
+                            if (cachedVolume != Main.sounds) { shootSnd.setVolume(Main.sounds); cachedVolume = Main.sounds; }
+                            // перезапуск без stop(): setMediaTime(0)+start достаточно, stop лишь рвал буфер
+                            try { shootSnd.start(0); } catch (Exception ignored) {}
+                            lastShootMs = now;
+                        }
+                    }
+                    // прервать звук перезарядки если играл
+                    if (reloadSnd == null && reload != null) reloadSnd = Asset.getSound(reload);
+                    if (reloadSnd != null) { try { reloadSnd.stop(); } catch (Exception ignored) {} }
                 }
 
                 magazine.takeRounds(twoHands ? 2 : 1);
@@ -437,9 +464,11 @@ public final class Weapon {
             if (!magazine.isReloading()) {
                 magazine.reload();
                 if (magazine.isReloading() && reload != null && Main.isSounds && Main.sounds != 0) {
-                    Asset.getSound(reload).stop();
-                    Asset.getSound(reload).setVolume(Main.sounds);
-                    Asset.getSound(reload).start(0);
+                    if (reloadSnd == null) reloadSnd = Asset.getSound(reload);
+                    if (reloadSnd != null) {
+                        if (cachedVolume != Main.sounds) { reloadSnd.setVolume(Main.sounds); cachedVolume = Main.sounds; }
+                        try { reloadSnd.start(0); } catch (Exception ignored) {}
+                    }
                 }
             }
         }
