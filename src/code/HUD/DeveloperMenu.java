@@ -32,7 +32,7 @@ public final class DeveloperMenu extends Selectable {
       this.menu = menu;
       this.background=background;
       IniFile var4 = Main.getGameText();
-      String[] var3 = new String[14];
+      String[] var3 = new String[13];
       set(Main.getFont(), var3, (String)null, var4.get("BACK"));
       setItems();
 
@@ -57,7 +57,6 @@ public final class DeveloperMenu extends Selectable {
       items[i] = "Show shoot collision: "+showShootCollision;i++;
       items[i] = "Render Pixels Overwrite: "+renderPolygonsOverwrite;i++;
       items[i] = "Fly: "+(fly==0?"Off":fly==1?"Fly":"Noclip");i++;
-      items[i] = "Play video!!! :D";
 
    }
 
@@ -175,7 +174,7 @@ public final class DeveloperMenu extends Selectable {
       id++; if(var1 == id-1) showShootCollision^=true;
       id++; if(var1 == id-1) renderPolygonsOverwrite^=true;
       id++; if(var1 == id-1) setFly(fly==0?1:fly==1?2:0);
-      id++; if(var1 == id-1) {repaint=false;VideoPlayer vp=new VideoPlayer(main,"/video.3gp",this);}
+
       
       this.setItems();
       if(repaint)this.repaint();
