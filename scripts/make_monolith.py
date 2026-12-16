@@ -18,8 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 U = 185          # юнитов в метре
 H = 30 * U       # 5550 — высота
-W = 10 * U       # 1850 — ширина
-D = 4 * U        # 740  — глубина
+W = 10 * U       # 1850 — ширина (сечение квадратное — «вытянутый куб»)
+D = 10 * U       # 1850 — глубина
 
 def write_3d(path, meshes):
     """meshes: [{'V': [(x,y,z)...], 'F': [{'idx':[...], 'uv':[(u,v)...], 'kind':3|4}]}]"""
@@ -45,7 +45,8 @@ def monolith_mesh(flip=False):
     hw, hd = W // 2, D // 2
     V = [(-hw, 0, -hd), (hw, 0, -hd), (hw, 0, hd), (-hw, 0, hd),
          (-hw, H, -hd), (hw, H, -hd), (hw, H, hd), (-hw, H, hd)]
-    # порядок a,b,c,d — изнутри (нормаль по правилу правой руки наружу)
+    # порядок a,b,c,d в файле: движок читает обратный, куллер cr>0.
+    # Проверено: из угла (+x,+z) видны front/right/top
     quads = [(3, 2, 6, 7),   # front  +z
              (1, 0, 4, 5),   # back   -z
              (2, 1, 5, 6),   # right  +x
@@ -90,5 +91,6 @@ if __name__ == '__main__':
     m = monolith_mesh(flip)
     os.makedirs('downloads', exist_ok=True)
     write_3d('downloads/monolith.3d', [m])
-    make_texture('downloads/monolith.bmp')
+    if not os.path.exists('downloads/monolith.bmp'):
+        make_texture('downloads/monolith.bmp')   # своя текстура не затирается
     scene_with_soldier(m, 'downloads/army.3d', (-2100, 0, 1400), '/tmp/monolith_scene.3d')
