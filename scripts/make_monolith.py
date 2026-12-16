@@ -41,22 +41,71 @@ def write_3d(path, meshes):
     open(path, 'wb').write(out)
     print('written', path, len(out), 'bytes')
 
-def monolith_mesh(flip=False):
+def monolith_mesh(flip=False, chamfer=185):
+    """Параллелепипед со скруглёнными (фаска d) рёбрами — как в референсе:
+    24 вершины, 6 основных граней + 12 фасок-полос + 8 угловых треугольников.
+    chamfer=0 — старый острый вариант. UV основных граней не меняются."""
     hw, hd = W // 2, D // 2
-    V = [(-hw, 0, -hd), (hw, 0, -hd), (hw, 0, hd), (-hw, 0, hd),
-         (-hw, H, -hd), (hw, H, -hd), (hw, H, hd), (-hw, H, hd)]
+    d = max(0, int(chamfer))
+    V, idx = [], {}
+    def vid(p):
+        k = (int(p[0]), int(p[1]), int(p[2]))
+        if k not in idx:
+            idx[k] = len(V)
+            V.append(k)
+        return idx[k]
+    UV_FULL = [(0, 0), (255, 0), (255, 255), (0, 255)]
+    UV_STRIP = [(0, 0), (255, 0), (255, 10), (0, 10)]
+    UV_TRI = [(0, 0), (255, 0), (255, 10)]
+    y0, y1 = d, H - d          # края фасок по вертикали
+    faces = []                 # (coords, uv)
+    # основные грани (прямоугольники, вдавленные на d)
+    faces += [([(-hw + d, y0, hd), (hw - d, y0, hd), (hw - d, y1, hd), (-hw + d, y1, hd)], UV_FULL),    # front +z
+              ([(hw - d, y0, -hd), (-hw + d, y0, -hd), (-hw + d, y1, -hd), (hw - d, y1, -hd)], UV_FULL),  # back  -z
+              ([(hw, y0, hd - d), (hw, y0, -hd + d), (hw, y1, -hd + d), (hw, y1, hd - d)], UV_FULL),      # right +x
+              ([(-hw, y0, -hd + d), (-hw, y0, hd - d), (-hw, y1, hd - d), (-hw, y1, -hd + d)], UV_FULL),  # left  -x
+              ([(-hw + d, H, hd - d), (hw - d, H, hd - d), (hw - d, H, -hd + d), (-hw + d, H, -hd + d)], UV_FULL),  # top
+              ([(-hw + d, 0, -hd + d), (hw - d, 0, -hd + d), (hw - d, 0, hd - d), (-hw + d, 0, hd - d)], UV_FULL)]  # bottom
+    # 4 вертикальные фаски
+    for sx, sz in ((1, 1), (1, -1), (-1, -1), (-1, 1)):
+        faces.append(([(sx * hw, y0, sz * (hd - d)), (sx * (hw - d), y0, sz * hd),
+                       (sx * (hw - d), y1, sz * hd), (sx * hw, y1, sz * (hd - d))], UV_STRIP))
+    # 8 горизонтальных фасок: 4 вдоль x (на y=0/H, z=±hd) и 4 вдоль z (на x=±hw, y=0/H)
+    for Y, Yp in ((0, y0), (H, y1)):
+        for sz in (1, -1):
+            faces.append(([(hw - d, Y, sz * (hd - d)), (hw - d, Yp, sz * hd),
+                           (-(hw - d), Yp, sz * hd), (-(hw - d), Y, sz * (hd - d))], UV_STRIP))
+        for sx in (1, -1):
+            faces.append(([(sx * hw, Yp, hd - d), (sx * (hw - d), Y, hd - d),
+                           (sx * (hw - d), Y, -hd + d), (sx * hw, Yp, -hd + d)], UV_STRIP))
+    # 8 угловых треугольников
+    for sx in (1, -1):
+        for sy in (0, H):
+            yy = y0 if sy == 0 else y1
+            for sz in (1, -1):
+                faces.append(([(sx * hw, yy, sz * (hd - d)), (sx * (hw - d), yy, sz * hd),
+                               (sx * (hw - d), sy, sz * (hd - d))], UV_TRI))
     # порядок a,b,c,d в файле: движок читает обратный, куллер cr>0.
-    # Проверено: из угла (+x,+z) видны front/right/top
-    quads = [(3, 2, 6, 7),   # front  +z
-             (1, 0, 4, 5),   # back   -z
-             (2, 1, 5, 6),   # right  +x
-             (0, 3, 7, 4),   # left   -x
-             (7, 6, 5, 4),   # top    +y
-             (0, 1, 2, 3)]   # bottom -y
-    if flip:
-        quads = [q[::-1] for q in quads]
-    UV = [(0, 0), (255, 0), (255, 255), (0, 255)]
-    F = [{'idx': list(q), 'uv': UV, 'kind': 4} for q in quads]
+    # Правило (сверено с оригинальными 6 квадами): нормаль по правилу правой руки
+    # смотрит НАРУЖУ. Для новых граней выверяю по нормали от центра.
+    ctr = (0, H / 2.0, 0)
+    F = []
+    for coords, uv in faces:
+        c0, c1, c2 = coords[0], coords[1], coords[2]
+        e1 = (c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2])
+        e2 = (c2[0] - c0[0], c2[1] - c0[1], c2[2] - c0[2])
+        n = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+        cen = (sum(c[0] for c in coords) / len(coords),
+               sum(c[1] for c in coords) / len(coords),
+               sum(c[2] for c in coords) / len(coords))
+        out = (cen[0] - ctr[0], cen[1] - ctr[1], cen[2] - ctr[2])
+        p = [vid(c) for c in coords]
+        uvl = list(uv)
+        if n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0:
+            p, uvl = p[::-1], uvl[::-1]
+        if flip:
+            p, uvl = p[::-1], uvl[::-1]
+        F.append({'idx': p, 'uv': uvl, 'kind': len(p)})
     return {'V': V, 'F': F}
 
 def make_texture(path, size=64):
@@ -88,7 +137,12 @@ def scene_with_soldier(monolith, soldier_path, offset, out_path):
 
 if __name__ == '__main__':
     flip = '--flip' in sys.argv
-    m = monolith_mesh(flip)
+    ch = 185
+    if '--sharp' in sys.argv:
+        ch = 0
+    if '--chamfer' in sys.argv:
+        ch = int(sys.argv[sys.argv.index('--chamfer') + 1])
+    m = monolith_mesh(flip, ch)
     os.makedirs('downloads', exist_ok=True)
     write_3d('downloads/monolith.3d', [m])
     if not os.path.exists('downloads/monolith.bmp'):
