@@ -64,20 +64,21 @@ public class Texture {
     float animPeriodSpeed = 0f;
     /** animMIP.length - 1, если длина - степень двойки, иначе 0. */
     int animLenMask = 0;
+    int animShift = 5;
 
     public void updateAnimation() {
         if(animMIP == null) return;
-        if(animLenMask == 0 && animMIP.length > 1) {
-            // ленивый кэш маски — 1 раз на текстуру
-            if(FastMath.isPow2(animMIP.length)) animLenMask = animMIP.length - 1;
-            else animLenMask = -1;
+        if(animPeriodSpeed != animation_speed) {
+            animPeriodSpeed = animation_speed;
+            if(animLenMask == 0 && animMIP.length > 1) {
+                if(FastMath.isPow2(animMIP.length)) animLenMask = animMIP.length - 1;
+                else animLenMask = -1;
+            }
+            // speed -> shift бесплатно: 2.0=быстро 4, 1.0=5, 0.5=6
+            animShift = animation_speed >= 2.0f ? 4 : animation_speed >= 1.0f ? 5 : 6;
         }
-        int idx;
-        // дешево: 1 глобальный тик >>5 (~32мс/кадр) + AND/% вместо %period+float
-        int tick = FrameClock.elapsed() >> 5;
-        if(animLenMask > 0) idx = tick & animLenMask;
-        else if(animLenMask == -1) idx = tick % animMIP.length;
-        else idx = 0;
+        int tick = FrameClock.elapsed() >> animShift;
+        int idx = animLenMask > 0 ? (tick & animLenMask) : animLenMask == -1 ? tick % animMIP.length : 0;
         Texture t = animMIP[idx];
         rImg = t.rImg; mip = t.mip; brMip = t.brMip;
     }
