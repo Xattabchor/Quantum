@@ -42,9 +42,9 @@ public final class BloodDot {
             frame[i] += ft;
             if (frame[i] >= LIFE) { visible[i] = false; continue; }
             Vertex v = new Vertex(wx[i], wy[i], wz[i]);
-            v.transformFE(g3d.getInvCamera());
+            v.transform(g3d.getInvCamera());
             v.project(g3d);
-            if (v.rz <= 0 || v.sx < 0 || v.sx >= g3d.width || v.sy < 0 || v.sy >= g3d.height) {
+            if (v.rz >= 0 || v.sx < -4 || v.sx >= g3d.width + 4 || v.sy < -4 || v.sy >= g3d.height + 4) {
                 visible[i] = false;
             } else {
                 sx[i] = v.sx; sy[i] = v.sy;

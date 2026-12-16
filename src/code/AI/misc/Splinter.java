@@ -28,10 +28,13 @@ public class Splinter {
     public final void project(DirectX7 g3d) {
         if (frame >= 30) { visible = false; return; }
         Vertex v = new Vertex(wx, wy, wz);
-        v.transformFE(g3d.getInvCamera());
+        // transformFE багует (перезаписывает x до расчёта y/z) — используем корректный transform
+        v.transform(g3d.getInvCamera());
         v.project(g3d);
-        if (v.rz <= 0) { visible = false; return; }
-        if (v.sx < 0 || v.sx >= g3d.width || v.sy < 0 || v.sy >= g3d.height) { visible = false; return; }
+        // в движке rz<0 — перед камерой (проверь DirectX7.transformAndProject: перспектива при rz<0)
+        if (v.rz >= 0) { visible = false; return; }
+        // лёгкий клип по экрану — оставляем запас в 1 пиксель чтобы точка не пропадала на краю
+        if (v.sx < -4 || v.sx >= g3d.width + 4 || v.sy < -4 || v.sy >= g3d.height + 4) { visible = false; return; }
         sx = v.sx; sy = v.sy;
         visible = true;
     }
@@ -54,16 +57,16 @@ public class Splinter {
         int h = g3d.height;
         int cx = sx;
         int cy = sy;
-        // оранжевая точка 4x4, дешевле спрайта с текстурой
-        int col = 0xFFFF8C00; // darkorange
-        for (int dy = -1; dy <= 2; dy++) {
+        // оранжевая точка 6x6 с белым центром — хорошо видно на любой стене
+        for (int dy = -3; dy <= 2; dy++) {
             int y = cy + dy;
             if (y < 0 || y >= h) continue;
             int base = y * w;
-            for (int dx = -1; dx <= 2; dx++) {
+            for (int dx = -3; dx <= 2; dx++) {
                 int x = cx + dx;
                 if (x < 0 || x >= w) continue;
-                scr[base + x] = col;
+                boolean border = dx == -3 || dx == 2 || dy == -3 || dy == 2;
+                scr[base + x] = border ? 0xFF000000 : (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 ? 0xFFFFFFFF : 0xFFFF8C00);
             }
         }
     }
