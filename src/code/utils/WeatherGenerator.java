@@ -271,21 +271,18 @@ int yy=(int)((y*624L*frameTime)/2500);
     }
 
     public final void lightingEffect(DirectX7 g3d, float rotateX) {
-        // удешевлено: шаг 2 по Y и X (в 4 раза меньше пикселей), без потери вспышки
+        // удешевлено: плоская полоса константой (дешевле градиента) — 1 col на весь эффект
         int horizonY = (int) (g3d.height/2 - horizonLine*g3d.height/g3d.fovY + rotateX*g3d.height/g3d.fovY );
         horizonY = (horizonY-g3d.centreY) *g3d.distY/(11 + g3d.distY) + g3d.centreY;
-        int ySize = horizonSize*g3d.height/g3d.fovY;
         if(horizonY>=g3d.height) return;
         int y = horizonY;
         if(y<0) y = 0;
         int[] scr = g3d.getDisplay();
         int w = g3d.width, h = g3d.height;
+        int col = (60 & 0xfe) * 0x010101; // плоский засвет ~60 вместо 0..100 градиента
         for(;y<h;y+=2) {
             int x1 = y*w;
             int x2 = x1 + w;
-            int col = ((y-horizonY)*255/ySize);
-            if(col>100) col = 100;
-            col = (col&0xfe)*0x010101;
             // 4-пикс развёртка + шаг 2 по X
             int x = x1;
             while(x2 - x >= 8) {
