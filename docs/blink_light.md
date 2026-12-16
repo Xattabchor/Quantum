@@ -42,9 +42,9 @@ BRIGHTNESS=255
 
 3. **Прогон №1 (база):** `BRIGHTNESS=0` (или удалить `LIGHT`) →
    запустить лайтмаппер (см. `readme lightmapper.txt` в ресурсах) →
-   получить файл, сохранить как `lightmap_off`.
+   получить `lightmap.vla`, сохранить как `lightmap_off.vla`.
 
-4. **Прогон №2 (дельта):** `BRIGHTNESS=255` → повторить → `lightmap_on`.
+4. **Прогон №2 (дельта):** `BRIGHTNESS=255` → повторить → `lightmap_on.vla`.
 
 Рекомендуемые опции запека: `GI_RAYS>0`, `GI_BW_TEX=1`, `LIGHT_RAYS=8`,
 `LIGHTMAPPER_ALLROOMS=1`; если свет течёт через углы —
@@ -55,8 +55,8 @@ BRIGHTNESS=255
 Оба файла — в ресурсы игры, в level txt:
 
 ```
-LIGHTMAP=lightmap_off.vl        (имя файла как в ресурсах)
-LIGHTMAP_BLINK=lightmap_on.vl
+LIGHTMAP=lightmap_off.vla       (имя файла как в ресурсах)
+LIGHTMAP_BLINK=lightmap_on.vla
 BLINK_SPEED=30
 BLINK_MIN=40
 BLINK_STYLE=2
