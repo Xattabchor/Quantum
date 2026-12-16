@@ -403,6 +403,11 @@ public final class GameScreen extends MyCanvas {
 
             boolean lighting = false;
             if(wg != null && wg.lighting) lighting = (System.currentTimeMillis() - wg.lastLighting) < 135;
+            code.Rendering.DirectX7.flashIntensity = 0;
+            if(lighting && !player.character.underRoof && wg != null) {
+                long flt = System.currentTimeMillis() - wg.lastLighting;
+                code.Rendering.DirectX7.flashIntensity = (int) ((135 - flt) * 255 / 135);
+            }
 
             Skybox sky = scene.getHouse().getSkybox();
             if(sky != null) {

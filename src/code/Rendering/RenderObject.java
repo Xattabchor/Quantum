@@ -57,7 +57,6 @@ public abstract class RenderObject {
    public abstract boolean isVisible(int x1, int y1, int x2, int y2);
    
    public int getLight(Vertex a, int la, DirectX7 g3d) {
-       if(g3d.isStaticLightmapPass()) return g3d.lightmapColor(la,a.rz);
        int lightLen = g3d.flashlightEnabled?6500:5000;
        
        int lita= (-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
@@ -81,6 +80,12 @@ public abstract class RenderObject {
            else if(fa > 0xFF) return 0xff;
        }
        
+
+       int fl = DirectX7.flashIntensity;
+       if(fl > 0) {
+           int an = ny; if(an < 0) an = -an;
+           fa += (fl * (2048 + (an >> 1))) >> 12;
+       }
        int la2 = ((la * lita ) >>8 ) + fa;
        if(la2 > 255) return 255;
        return la2;
@@ -88,10 +93,6 @@ public abstract class RenderObject {
    
    
    public int[] getLight(Vertex a, int la, int la2, int la3, DirectX7 g3d) {
-       if(g3d.isStaticLightmapPass()) {
-           return new int[]{Math.max(0,Math.min(255,la)),
-                   Math.max(0,Math.min(255,la2)),Math.max(0,Math.min(255,la3))};
-       }
        int lightLen = g3d.flashlightEnabled?6500:5000;
        int lita=(-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
        int fa=0;
@@ -113,6 +114,12 @@ public abstract class RenderObject {
            else if(fa > 0xFF) fa = 0xff;
        }
        
+
+       int fl = DirectX7.flashIntensity;
+       if(fl > 0) {
+           int an = ny; if(an < 0) an = -an;
+           fa += (fl * (2048 + (an >> 1))) >> 12;
+       }
        int[] out=new int[3];
        out[0] = (la * lita) / 255 + fa;
        if (out[0] > 255) out[0]=255;
