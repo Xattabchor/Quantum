@@ -96,33 +96,10 @@ public abstract class RenderObject {
 
    public abstract boolean isVisible(int x1, int y1, int x2, int y2);
    
-   public int getLight(Vertex a, int la, DirectX7 g3d) {
-       int lita= (-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
-       if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
-           lita = 0xff + a.rz * 0xFF / DirectX7.fDist;
-           if(lita < 0) lita = 0;
-           else if(lita > 0xFF) lita = 0xFF;
-       }
-       int la2 = (la * lita) >>8;
-       if(la2 > 255) return 255;
-       return la2;
-   }
-   
-   
+   public int getLight(Vertex a, int la, DirectX7 g3d) { return la; }
    public int[] getLight(Vertex a, int la, int la2, int la3, DirectX7 g3d) {
-       int lita=(-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
-       if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
-           lita = 0xff + a.rz * 0xFF / DirectX7.fDist;
-           if(lita < 0) lita = 0;
-           else if(lita > 0xFF) lita = 0xFF;
-       }
        int[] out=lightOut;
-       out[0] = (la * lita) / 255;
-       if (out[0] > 255) out[0]=255;
-       out[1] = (la2 * lita) / 255;
-       if (out[1] > 255) out[1]=255;
-       out[2] = (la3 * lita) / 255;
-       if (out[2] > 255) out[2]=255;
+       out[0]=la; out[1]=la2; out[2]=la3;
        
        return out;
    }
