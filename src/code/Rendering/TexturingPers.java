@@ -2356,7 +2356,7 @@ col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
             coord = ((((col & 0xff0000) - 0x800000) * scale) >> 24) + ((((col & 0xff00) - 0x8000) * scale) >> 16) * w + x1;
             if(coord < 0) coord = 0;
             else if(coord > g3dlen) coord = g3dlen;
-            rgb[x1] = ((col >>> 1) & 0x7f7f7f) + ((rgb[coord] >>> 1) & 0x7f7f7f);
+            rgb[x1] = ((col >>> 2) & 0x3f3f3f) * 3 + ((rgb[coord] >>> 2) & 0x3f3f3f); // reflection 25%
             }
 }
                            }
@@ -2372,7 +2372,7 @@ col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
             coord = ((((col & 0xff0000) - 0x800000) * scale) >> 24) + ((((col & 0xff00) - 0x8000) * scale) >> 16) * w + x1;
             if(coord < 0) coord = 0;
             else if(coord > g3dlen) coord = g3dlen;
-            rgb[x1] = ((col >>> 1) & 0x7f7f7f) + ((rgb[coord] >>> 1) & 0x7f7f7f);
+            rgb[x1] = ((col >>> 2) & 0x3f3f3f) * 3 + ((rgb[coord] >>> 2) & 0x3f3f3f); // reflection 25%
             }
 x1++;
                 }
