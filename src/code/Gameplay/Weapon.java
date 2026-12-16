@@ -2,6 +2,7 @@ package code.Gameplay;
 
 import code.AI.Bot;
 import code.AI.Player;
+import code.AI.misc.BloodDot;
 import code.AI.misc.Splinter;
 import code.Collision.Ray;
 import code.Gameplay.Map.Character;
@@ -379,8 +380,16 @@ public final class Weapon {
             fire = damagedEnemy != null;
             boolean damaged = false;
             if (fire) {
-                if (damagedEnemy.getCharacter().distance(pchar) < distance * distance) 
+                if (damagedEnemy.getCharacter().distance(pchar) < distance * distance) {
                     damaged = damagedEnemy.damage(player, damageValue);
+                    if (damaged) {
+                        // красная точка вместо спрайта крови — дешево
+                        int hx = damagedEnemy.getCharacter().getTransform().m03;
+                        int hy = damagedEnemy.getCharacter().getTransform().m13 + damagedEnemy.getCharacter().getHeight() / 2;
+                        int hz = damagedEnemy.getCharacter().getTransform().m23;
+                        BloodDot.spawn(hx, hy, hz);
+                    }
+                }
             }
 
             if (ray.isCollision()) {
