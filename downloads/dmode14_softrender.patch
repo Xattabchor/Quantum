@@ -155,7 +155,7 @@
 +            coord = ((((col & 0xff0000) - 0x800000) * scale) >> 24) + ((((col & 0xff00) - 0x8000) * scale) >> 16) * w + x1;
 +            if(coord < 0) coord = 0;
 +            else if(coord > g3dlen) coord = g3dlen;
-+            rgb[x1] = ((col >>> 1) & 0x7f7f7f) + ((rgb[coord] >>> 1) & 0x7f7f7f); // texture 50% / reflection 50%
++            rgb[x1] = ((col >>> 3) & 0x1f1f1f) * 3 + ((rgb[coord] >>> 3) & 0x1f1f1f) * 5; // texture 37.5% / refraction 62.5% (3:5)
 +            }
 +}
 +                           }
@@ -171,7 +171,7 @@
 +            coord = ((((col & 0xff0000) - 0x800000) * scale) >> 24) + ((((col & 0xff00) - 0x8000) * scale) >> 16) * w + x1;
 +            if(coord < 0) coord = 0;
 +            else if(coord > g3dlen) coord = g3dlen;
-+            rgb[x1] = ((col >>> 1) & 0x7f7f7f) + ((rgb[coord] >>> 1) & 0x7f7f7f); // texture 50% / reflection 50%
++            rgb[x1] = ((col >>> 3) & 0x1f1f1f) * 3 + ((rgb[coord] >>> 3) & 0x1f1f1f) * 5; // texture 37.5% / refraction 62.5% (3:5)
 +            }
 +x1++;
 +                }
@@ -352,7 +352,7 @@
 +            coord = ((((col & 0xff0000) - 0x800000) * scale) >> 24) + ((((col & 0xff00) - 0x8000) * scale) >> 16) * w + x1;
 +            if(coord < 0) coord = 0;
 +            else if(coord > g3dlen) coord = g3dlen;
-+            rgb[x1] = ((col >>> 1) & 0x7f7f7f) + ((rgb[coord] >>> 1) & 0x7f7f7f); // texture 50% / reflection 50%
++            rgb[x1] = ((col >>> 3) & 0x1f1f1f) * 3 + ((rgb[coord] >>> 3) & 0x1f1f1f) * 5; // texture 37.5% / refraction 62.5% (3:5)
 +            }
 +        }
 +
