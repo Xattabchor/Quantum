@@ -42,8 +42,6 @@ public final class GameScreen extends MyCanvas {
     public static String mus = "/music.mid", levelFile = "/level_1.txt";
     public static int width, height; // Р’С‹СЃРѕС‚Р° СЌРєСЂР°РЅР°
     public static Vector delayDialogs = new Vector();
-    public static boolean bloom = false;
-
     private boolean finishDraw = true;
     private Object lookAtObj = null;
     public long musTime = 0, usmem = 0;
@@ -66,7 +64,6 @@ public final class GameScreen extends MyCanvas {
     public Image overlay;
     public long overlayStart = 0L, overlayTimeOut = 0L;
 
-    public byte[] vignette;
     public boolean changed = true, firstUpdate = true, fullMoveLvl = false;
 
     /*public Camera camFollow = null;
@@ -88,12 +85,10 @@ public final class GameScreen extends MyCanvas {
 
         width = getWidth();
         height = getHeight();
-        vignette = null;
         finishDraw = true;
         lookAtObj = null;
         delayDialogs.removeAllElements();
         musTime = 0;
-        bloom = false;
         keys = new GameKeyboard();
         
         try {
@@ -225,42 +220,6 @@ public final class GameScreen extends MyCanvas {
 
     }
 
-    private void applyVignette(int[] scr) {
-        int size = Math.min(scr.length, vignette.length);
-        int i = 0;
-        int d, c;
-        while(size - i >= 8) {
-            d = vignette[i] + 128;
-            c = scr[i];
-            scr[i] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+1];
-            scr[i+1] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            d = vignette[i+2] + 128;
-            c = scr[i+2];
-            scr[i+2] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+3];
-            scr[i+3] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            d = vignette[i+4] + 128;
-            c = scr[i+4];
-            scr[i+4] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+5];
-            scr[i+5] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            d = vignette[i + 6] + 128;
-            c = scr[i+6];
-            scr[i+6] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            c = scr[i+7];
-            scr[i+7] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            i += 8;
-        }
-        
-        while(i < size) {
-            d = vignette[i] + 128;
-            c = scr[i];
-            scr[i] = ((((c & 0xff00ff) * d) & 0xff00ff00) | (((c & 0xff00) * d) & 0xff0000)) >>> 8;
-            i++;
-        }
-    }
-
     public final void paint(Graphics g) {
         if(paused || !run || !finishDraw) return;
         finishDraw = false;
@@ -386,27 +345,11 @@ public final class GameScreen extends MyCanvas {
 				wg.lightingEffect(g3d, player.rotateX);
 			}
 
-            if(!code.utils.DeviceProfile.ultra && vignette != null) applyVignette(g3d.getDisplay());
         } catch (Exception ext) {
             if(DeveloperMenu.debugMode) ext.printStackTrace();
         }
         
         int screenY = (height - g3d.getTargetHeight()) / 2;
-        try {
-            // Постэффекты управляются только родными ключами игры:
-            // BLOOM=0|1, VIGNETTE=<путь к картинке> (level.ini / setting.txt).
-            // Профиль CPU на них не влияет (по запросу автора).
-            // DOUBLE_BRIGHT (удвоение яркости applySub) вырезан полностью -
-            // ключ в level.ini безопасно игнорируется.
-            if(!code.utils.DeviceProfile.ultra) {
-                if(playerDied) deathScr(g3d.getDisplay());
-                if(player.isDamaged()) damageScr(g3d.getDisplay());
-                if(bloom) fastbloomScr(g3d);
-            }
-        } catch (Exception ext) {
-            if(DeveloperMenu.debugMode) ext.printStackTrace();
-        }
-        
         try {
             scene.flush(g, 0, screenY);
         } catch (Exception ext) {
@@ -646,68 +589,6 @@ public final class GameScreen extends MyCanvas {
 		changed = true;
     }
     
-    // Буферы bloom больше не создаются каждый кадр: на ARM9 два массива
-    // размером с кадр каждый кадр - это гарантированная пауза GC.
-    // Размеры проверяются, поэтому смена разрешения/ориентации работает как раньше.
-    private int[] bloomSmall;
-    private int[] bloomFull;
-
-    private void fastbloomScr(DirectX7 g3d) {
-        int scr[] = g3d.getDisplay();
-
-        int smallLen = g3d.getHeight() / 10 * g3d.getWidth() / 10;
-        if(bloomSmall == null || bloomSmall.length != smallLen) bloomSmall = new int[smallLen];
-        if(bloomFull == null || bloomFull.length != scr.length) bloomFull = new int[scr.length];
-
-        int rgb2[] = bloomSmall;
-        ImageResize.bilinearResizeRGBnA_toLow(scr, rgb2, g3d.getWidth(), g3d.getHeight(), g3d.getWidth() / 10, g3d.getHeight() / 10);
-        for(int i = 0; i < rgb2.length; i++) {
-            int col = rgb2[i];
-            rgb2[i] = ((((col & 0xFF00FF) * (127) + (0xff000000 & 0xFF00FF) * 128) & 0xFF00FF00) | (((col & 0x00FF00) * (127) + (0xff000000 & 0x00FF00) * 128) & 0x00FF0000)) >>> 8;
-        }
-
-        int rgb3[] = bloomFull;
-        ImageResize.bilinearResizeRGBnA(rgb2, rgb3, g3d.getWidth() / 10, g3d.getHeight() / 10, g3d.getWidth(), g3d.getHeight());
-
-        // Развёртка на 4: сложение кадра с blur-ом идёт по всему экрану.
-        int i = 0;
-        int len = scr.length;
-        while(len - i >= 4) {
-            int col = (scr[i] & 0xFEFEFE) + (rgb3[i] & 0xFEFEFE);  //add color
-            scr[i] = col | (((col >> 8) & 0x010101) * 0xFF);  //clamp color to 0 - 255
-            col = (scr[i+1] & 0xFEFEFE) + (rgb3[i+1] & 0xFEFEFE);
-            scr[i+1] = col | (((col >> 8) & 0x010101) * 0xFF);
-            col = (scr[i+2] & 0xFEFEFE) + (rgb3[i+2] & 0xFEFEFE);
-            scr[i+2] = col | (((col >> 8) & 0x010101) * 0xFF);
-            col = (scr[i+3] & 0xFEFEFE) + (rgb3[i+3] & 0xFEFEFE);
-            scr[i+3] = col | (((col >> 8) & 0x010101) * 0xFF);
-            i += 4;
-        }
-        while(i < len) {
-            int col = (scr[i] & 0xFEFEFE) + (rgb3[i] & 0xFEFEFE);  //add color
-            scr[i] = col | (((col >> 8) & 0x010101) * 0xFF);  //clamp color to 0 - 255
-            i++;
-        }
-    }
-    
-    private void damageScr(int[] scr) {
-        for(int i = 0; i < scr.length; i++) {
-            scr[i] = scr[i] & 0xffff0000;
-        }
-    }
-
-    private void deathScr(int[] scr) {
-        for(int i = 0; i < scr.length; ++i) {
-            int col = scr[i];
-            int r = (col) >> 16 & 0xff;
-            int g = col >> 8 & 0xff;
-            col &= 255;
-            // (x*43691)>>17 == x/3 для 0..765 (r+g+b), но без долгого деления
-            col = ((r + g + col) * 43691) >> 17;
-            scr[i] = col << 16 | col << 8 | col;
-        }
-    }
-
     protected final void pointerDragged(int x, int y) {
         if(paused || MainCanvas.pstros) return;
         dirX += (x - pointerX) * 200;

@@ -165,7 +165,7 @@ public class LevelLoader {
         BigZombie.fallDeath = (byte)getInt("BIGZOMBIE_FALL_ON_DEATH", lvl, setting, 1);
         
         // ZOMBIE_HAS_BLOOD/BIGZOMBIE_HAS_BLOOD/BLOOD_TEX вырезаны
-        GameScreen.bloom = getBoolean("BLOOM", lvl, setting, false);
+        // BLOOM вырезан
         DirectX7.lightdiry = (short) getInt("LIGHT_Y", lvl, setting, 4096);
         DirectX7.lightdirx = (short) getInt("LIGHT_X", lvl, setting, -4096);
         DirectX7.lightdirz = (short) getInt("LIGHT_Z", lvl, setting, 4096);
@@ -476,23 +476,7 @@ public class LevelLoader {
             scene.botLimiter = GameIni.cutOnInts(getString("SPAWN_LIMITER", lvl, setting), ',', ';');
         }
 
-        str = getString("VIGNETTE", lvl, setting);
-        // VIGNETTE - путь к картинке эффекта (как в оригинале). Значения без
-        // пути ("0", "1", "off"...) картинкой не являются: "0" полностью
-        // отключает виньетку, остальные небезопасно передавать в createImage,
-        // поэтому они игнорируются вместо падения загрузки уровня.
-        if(str != null && (str.indexOf('/') >= 0 || str.indexOf('.') >= 0)) {
-            Image img = ImageResize.createImage(str, scene.g3d.getWidth(), scene.g3d.getHeight());
-            int[] vignette = new int[img.getWidth() * img.getHeight()];
-            img.getRGB(vignette, 0, img.getWidth(), 0, 0, img.getWidth(), img.getHeight());
-            gs.vignette = new byte[vignette.length];
-            
-            for (int i = 0; i < vignette.length; i++) {
-                gs.vignette[i] = (byte) ((vignette[i] & 0xff) - 128);
-            }
-            
-        }
-		
+        // VIGNETTE вырезан
 		// SCENE_CAMERA_POSE игнорируется: вид от третьего лица вырезан,
 		// камера всегда от первого лица (level.ini оригинала безопасен).
         
