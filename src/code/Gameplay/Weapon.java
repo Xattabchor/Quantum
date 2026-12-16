@@ -28,7 +28,7 @@ import javax.microedition.lcdui.game.Sprite;
 
 public final class Weapon {
 
-    private static final Splinter splinter = new Splinter();
+    public static final Splinter splinter = new Splinter();
     private static final Ray ray = new Ray();
     private final short damageValue; // Урон от выстрела
     private final short delay; // Задержка между выстрелами

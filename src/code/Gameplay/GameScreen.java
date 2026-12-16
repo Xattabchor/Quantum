@@ -13,6 +13,7 @@ import code.HUD.GameHelp;
 import code.HUD.Menu;
 import code.HUD.PauseScreen;
 import code.HUD.TitleScreen;
+import code.Gameplay.Weapon;
 import code.Math.Matrix;
 import code.Math.Vector3D;
 import code.Rendering.Camera;
@@ -344,7 +345,8 @@ public final class GameScreen extends MyCanvas {
             if(lighting && !player.character.underRoof && wg != null) {
 				wg.lightingEffect(g3d, player.rotateX);
 			}
-
+            // сплинтер-точка дешевле спрайта — рисуется прямо в display до flush
+            try { Weapon.splinter.drawDot(g3d); } catch (Exception ignored) {}
         } catch (Exception ext) {
             if(DeveloperMenu.debugMode) ext.printStackTrace();
         }

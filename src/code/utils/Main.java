@@ -149,7 +149,6 @@ public final class Main extends MIDlet {
         hidesight = settings.getInt("HIDESIGHT", 0) == 1;
         menuMusic = settings.getNoLang("MENU_MUSIC");
 
-        Splinter.texture = Texture.createTexture(settings.getNoLang("SPLINTER_SPRITE", "/splinter.png"));
         Splinter.cache();
 
         tmp = settings.getNoLang("TEXT_BCK");
