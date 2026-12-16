@@ -13,7 +13,7 @@ import code.utils.Main;
 
 public class HouseCreator {
 
-    public static House create(Mesh[] meshes, boolean np, String lightdataFile, boolean optimizeLevel) {
+    public static House create(Mesh[] meshes, boolean np, String lightdataFile, String blinkFile, boolean optimizeLevel) {
         House house;
 
         if(optimizeLevel) for(int i = 0; i < meshes.length; i++) {
@@ -22,6 +22,7 @@ public class HouseCreator {
         
         if(lightdataFile != null && (DirectX7.standartDrawmode == 9 || DirectX7.standartDrawmode == 13)) {
             LightMapper.loadLightMap(meshes, lightdataFile);
+            if(blinkFile != null) LightMapper.loadBlinkDelta(meshes, blinkFile);
         }
 
         if(meshes.length > 1) {

@@ -13,6 +13,7 @@ import code.Gameplay.Map.Light;
 import code.Gameplay.Map.House;
 import code.Gameplay.Map.Scene;
 import code.Gameplay.Map.RoomObject;
+import code.Gameplay.Map.BlinkLight;
 import code.Gameplay.Map.LightMapper;
 import code.Gameplay.Map.Room;
 import code.Gameplay.Map.Skybox;
@@ -173,8 +174,6 @@ public class LevelLoader {
         if(Main.Blood != null) Asset.getTexture(Main.Blood);
 
         GameScreen.bloom = getBoolean("BLOOM", lvl, setting, false);
-        DirectX7.configureM3GBlend(lvl.get("M3G_BLEND_COLOR"));
-        DirectX7.configureM3GExpFog(lvl.get("M3G_EXP_FOG_COLOR"),lvl.get("M3G_EXP_FOG_DENSITY"));
         DirectX7.lightdiry = (short) getInt("LIGHT_Y", lvl, setting, 4096);
         DirectX7.lightdirx = (short) getInt("LIGHT_X", lvl, setting, -4096);
         DirectX7.lightdirz = (short) getInt("LIGHT_Z", lvl, setting, 4096);
@@ -336,7 +335,11 @@ public class LevelLoader {
 		Player.heightOverwrite = getInt("PLAYER_HEIGHT", lvl, setting, -1);
 
         loadLights(oldF, lvl);
-        House house = HouseCreator.create(meshes, false, lvl.get("LIGHTMAP"), getBoolean("OPTIMIZE_LEVEL_MODEL", lvl, setting, true));
+        BlinkLight.period = getInt("BLINK_SPEED", lvl, setting, BlinkLight.period);
+        BlinkLight.minLevel = getInt("BLINK_MIN", lvl, setting, BlinkLight.minLevel);
+        BlinkLight.style = getInt("BLINK_STYLE", lvl, setting, BlinkLight.style);
+        BlinkLight.clear();
+        House house = HouseCreator.create(meshes, false, lvl.get("LIGHTMAP"), lvl.get("LIGHTMAP_BLINK"), getBoolean("OPTIMIZE_LEVEL_MODEL", lvl, setting, true));
 
         Respawn start = null;
         String tmp = lvl.get("START");
@@ -449,18 +452,43 @@ public class LevelLoader {
             gs.wg.createParticles();
         }
 
-        // Footstep/jump sound loading excised (kordos): WALK_SOUND and
-        // JUMP_SOUND (+ per-room variants) are ignored; no wav decode here.
+        String str = getString("WALK_SOUND", lvl, setting);
+
+        if(str != null) {
+            String[] snds = GameIni.cutOnStrings(str, ';', ',');
+            Main.stepSound = snds;
+            for (int i=0; i<snds.length; i++) {
+                if (Main.isFootsteps && Main.footsteps != 0) Asset.getSound(snds[i]);
+            }
+        }
+
+        
+        Main.jumpSound = getString("JUMP_SOUND",lvl,setting);
+        if (Main.isFootsteps && Main.footsteps != 0 && Main.jumpSound!=null) Asset.getSound(Main.jumpSound);
+        
         gs.levelIni = lvl;
 
         String rev=getString("REVERB",lvl,setting);
         for(int i=0; i<house.getRooms().length; i++) {
             Room rm = house.getRooms()[i];
+            str = lvl.get("WALK_SOUND_" + i);
             String reverb=getStringdef("REVERB_" + i,lvl,setting,rev);
+                    
+            if (str != null) {
+                String[] snds = GameIni.cutOnStrings(str, ';', ',');
+                rm.stepSound = snds;
+                for (int i2 = 0; i2 < snds.length; i2++) {
+                    if (Main.isFootsteps && Main.footsteps != 0) Asset.getSound(snds[i2]);
+                }
+            }
             rm.reverb=reverb;
+
+            rm.jumpSound = lvl.get("JUMP_SOUND_" + i);
+            if (rm.jumpSound!=null && Main.isFootsteps && Main.footsteps != 0) Asset.getSound(rm.jumpSound);
+
         }
 
-        String str = getString("PLAYER_ZOOM", lvl, setting);
+        str = getString("PLAYER_ZOOM", lvl, setting);
 
         if (str != null) {
             int[] snds = GameIni.cutOnInts(str, ';', ',');

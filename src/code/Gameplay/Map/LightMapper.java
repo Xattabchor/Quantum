@@ -1612,27 +1612,133 @@ public class LightMapper implements Runnable {
       }
     }
     
+    // --- structure of the last loaded lightmap (for BlinkLight) ---
+    public static byte[] lmKind;
+    public static boolean[] lmColor;
+    public static int lmCount;
+
+    /** Loads the lightmap baked WITH the lamp on and computes per-vertex
+     *  deltas to the base map for BlinkLight. Byte order as loadLightMap. */
+    public static void loadBlinkDelta(Mesh[] meshes, String file) {
+        BlinkLight.clear();
+        try {
+            InputStream is = new Object().getClass().getResourceAsStream(file);
+            DataInputStream dis = new DataInputStream(is);
+            Object[] tp = new Object[64];
+            short[][] tb = new short[64][];
+            short[][] td = new short[64][];
+            byte[] tk = new byte[64];
+            int n = 0, pos = 0;
+            for (int i = 0; i < meshes.length; i++) {
+                RenderObject[] objs = meshes[i].getPolygons();
+                for (int x = 0; x < objs.length; x++) {
+                    int kind = lmKind[pos], col = lmColor[pos] ? 1 : 0;
+                    pos++;
+                    int ar = dis.readByte() + 128;
+                    int br = dis.readByte() + 128;
+                    int cr = dis.readByte() + 128;
+                    int dr = 0, dg = 0, db = 0;
+                    if (kind == 4) dr = dis.readByte() + 128;
+                    int ag = ar, ab = ar, bg = br, bb = br, cg = cr, cb = cr;
+                    if (col != 0 && dis.readBoolean()) {
+                        ag = dis.readByte() + 128; ab = dis.readByte() + 128;
+                        bg = dis.readByte() + 128; bb = dis.readByte() + 128;
+                        cg = dis.readByte() + 128; cb = dis.readByte() + 128;
+                        if (kind == 4) { dg = dis.readByte() + 128; db = dis.readByte() + 128; }
+                    }
+                    short[] b, d;
+                    byte k;
+                    if (objs[x] instanceof LightedPolygon3V) {
+                        LightedPolygon3V pol = (LightedPolygon3V) objs[x];
+                        b = new short[]{(short) pol.la, (short) pol.lb, (short) pol.lc};
+                        d = new short[]{(short) ((ar + ag + ab) / 3 - pol.la),
+                                        (short) ((br + bg + bb) / 3 - pol.lb),
+                                        (short) ((cr + cg + cb) / 3 - pol.lc)};
+                        k = 3;
+                    } else if (objs[x] instanceof LightedPolygon4V) {
+                        LightedPolygon4V pol = (LightedPolygon4V) objs[x];
+                        b = new short[]{(short) pol.la, (short) pol.lb, (short) pol.lc, (short) pol.ld};
+                        d = new short[]{(short) ((ar + ag + ab) / 3 - pol.la),
+                                        (short) ((br + bg + bb) / 3 - pol.lb),
+                                        (short) ((cr + cg + cb) / 3 - pol.lc),
+                                        (short) ((dr + dg + db) / 3 - pol.ld)};
+                        k = 4;
+                    } else if (objs[x] instanceof ColorLightedPolygon3V) {
+                        ColorLightedPolygon3V pol = (ColorLightedPolygon3V) objs[x];
+                        b = new short[]{(short) pol.ar, (short) pol.ag, (short) pol.ab,
+                                        (short) pol.br, (short) pol.bg, (short) pol.bb,
+                                        (short) pol.cr, (short) pol.cg, (short) pol.cb};
+                        d = new short[]{(short) (ar - pol.ar), (short) (ag - pol.ag), (short) (ab - pol.ab),
+                                        (short) (br - pol.br), (short) (bg - pol.bg), (short) (bb - pol.bb),
+                                        (short) (cr - pol.cr), (short) (cg - pol.cg), (short) (cb - pol.cb)};
+                        k = 13;
+                    } else if (objs[x] instanceof ColorLightedPolygon4V) {
+                        ColorLightedPolygon4V pol = (ColorLightedPolygon4V) objs[x];
+                        b = new short[]{(short) pol.ar, (short) pol.ag, (short) pol.ab,
+                                        (short) pol.br, (short) pol.bg, (short) pol.bb,
+                                        (short) pol.cr, (short) pol.cg, (short) pol.cb,
+                                        (short) pol.dr, (short) pol.dg, (short) pol.db};
+                        d = new short[]{(short) (ar - pol.ar), (short) (ag - pol.ag), (short) (ab - pol.ab),
+                                        (short) (br - pol.br), (short) (bg - pol.bg), (short) (bb - pol.bb),
+                                        (short) (cr - pol.cr), (short) (cg - pol.cg), (short) (cb - pol.cb),
+                                        (short) (dr - pol.dr), (short) (dg - pol.dg), (short) (db - pol.db)};
+                        k = 14;
+                    } else {
+                        b = null; d = null; k = 0;
+                    }
+                    boolean nz = false;
+                    if (d != null) for (int q = 0; q < d.length; q++) if (d[q] != 0) { nz = true; break; }
+                    if (nz) {
+                        if (n == tp.length) {
+                            Object[] np = new Object[n * 2]; System.arraycopy(tp, 0, np, 0, n); tp = np;
+                            short[][] nb = new short[n * 2][]; System.arraycopy(tb, 0, nb, 0, n); tb = nb;
+                            short[][] nd2 = new short[n * 2][]; System.arraycopy(td, 0, nd2, 0, n); td = nd2;
+                            byte[] nk = new byte[n * 2]; System.arraycopy(tk, 0, nk, 0, n); tk = nk;
+                        }
+                        tp[n] = objs[x]; tb[n] = b; td[n] = d; tk[n] = k; n++;
+                    }
+                }
+            }
+            dis.close();
+            is.close();
+            BlinkLight.alloc(n);
+            for (int i = 0; i < n; i++) BlinkLight.set(tp[i], tk[i], tb[i], td[i]);
+            System.gc();
+        } catch (Exception exc) {
+            System.out.println("Blink lightmap error: " + exc.getMessage());
+        }
+    }
+
     public static void loadLightMap(Mesh[] meshes, String lightdataFile) {
     try {
           
       InputStream is = new Object().getClass().getResourceAsStream(lightdataFile);
       DataInputStream dis = new DataInputStream(is);
       
+      int lmtotal = 0;
+      for(int i=0;i<meshes.length;i++) lmtotal += meshes[i].getPolygons().length;
+      lmKind = new byte[lmtotal];
+      lmColor = new boolean[lmtotal];
+      lmCount = 0;
       for(int i=0;i<meshes.length;i++) {
           RenderObject[] objs=meshes[i].getPolygons();
           for(int x=0;x<objs.length;x++) {
+              int lpos = lmCount++;
               if(objs[x] instanceof LightedPolygon3V) {
+                  lmKind[lpos] = 3; lmColor[lpos] = false;
                   LightedPolygon3V pol=(LightedPolygon3V)objs[x];
                   pol.la=dis.readByte() + 128;
                   pol.lb=dis.readByte() + 128;
                   pol.lc=dis.readByte() + 128;
               } else if(objs[x] instanceof LightedPolygon4V) {
+                  lmKind[lpos] = 4; lmColor[lpos] = false;
                   LightedPolygon4V pol=(LightedPolygon4V)objs[x];
                   pol.la=dis.readByte() + 128;
                   pol.lb=dis.readByte() + 128;
                   pol.lc=dis.readByte() + 128;
                   pol.ld=dis.readByte() + 128;
               } else if(objs[x] instanceof ColorLightedPolygon3V) {
+                  lmKind[lpos] = 3; lmColor[lpos] = true;
                   ColorLightedPolygon3V pol=(ColorLightedPolygon3V)objs[x];
                   pol.ar = dis.readByte() + 128;
                   pol.br = dis.readByte() + 128;
@@ -1652,6 +1758,7 @@ public class LightMapper implements Runnable {
                       objs[x] = new LightedPolygon3V(pol);
                   }
               } else if(objs[x] instanceof ColorLightedPolygon4V) {
+                  lmKind[lpos] = 4; lmColor[lpos] = true;
                   ColorLightedPolygon4V pol=(ColorLightedPolygon4V)objs[x];
                   pol.ar = dis.readByte() + 128;
                   pol.br = dis.readByte() + 128;
