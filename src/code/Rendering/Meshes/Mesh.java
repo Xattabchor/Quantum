@@ -383,37 +383,7 @@ public class Mesh {
         }
     }
 
-    public void updateLighting(Matrix transform, boolean smoothNormals, Room room) {
-        
-        Light[] lights=room.lights;
-        if(lights==null) return;
-        Vertex normal = new Vertex(0,0,0);
-        DirectX7.transform(this, transform);
-        tmpMatrix.set(transform);
-        tmpMatrix.setPosition(0,0,0);
-        
-        for(int i=0;i<polygons.length;i++) {
-            RenderObject ro=polygons[i];
-            if(ro instanceof LightedPolygon3V) {
-                LightedPolygon3V p = (LightedPolygon3V)ro;
-                normal.set(p.nx,p.ny,p.nz);
-                normal.transform(tmpMatrix);
-                p.la=getVertexLit(p.la,normal,p.a,room);
-                p.lb=getVertexLit(p.lb,normal,p.b,room);
-                p.lc=getVertexLit(p.lc,normal,p.c,room);
-            } else if(ro instanceof LightedPolygon4V) {
-                LightedPolygon4V p = (LightedPolygon4V)ro;
-                normal.set(p.nx,p.ny,p.nz);
-                normal.transform(tmpMatrix);
-                p.la=getVertexLit(p.la,normal,p.a,room);
-                p.lb=getVertexLit(p.lb,normal,p.b,room);
-                p.lc=getVertexLit(p.lc,normal,p.c,room);
-                p.ld=getVertexLit(p.ld,normal,p.d,room);
-            }
-        }
-        
-    }
-    
+
     private static final Vertex getNormal(Mesh mesh, Vertex v) {
         int count=0;
         final Vertex norm=new Vertex();

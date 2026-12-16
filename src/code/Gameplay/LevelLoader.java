@@ -929,8 +929,7 @@ public class LevelLoader {
 					boolean persCorrect = getBoolean("PERS_CORRECT", obj, Main.settings, key, lvl, false);
                     MultyTexture mt = new MultyTexture(getString("TEX", obj, Main.settings, key), persCorrect);
 
-                    MeshObject mobj = new MeshObject(meshes, mt, ps[0], ps[1], ps[2], 
-                            getBoolean("REALTIME_LIGHTING", obj, Main.settings, key, lvl, false));
+                    MeshObject mobj = new MeshObject(meshes, mt, ps[0], ps[1], ps[2], false);
 
                     loadRM(obj, (RoomObject) mobj, lvl, key);
                     String modes = getString("DRAW_MODES", obj, Main.settings, key);

@@ -50,8 +50,6 @@ public int animType=0; //Тип анимации
 public Morphing animation; //Сам меш с анимацией
 public MultyTexture tex; //Материалы
 public BoundingBox boundingBox; //BoundingBox
-public boolean realtimeLighting = false; //Освещение в реальном времени
-
 public int addsz=1500; //Смещение в буффере экрана
 public boolean precCol=false; //Точная физика столкновений
 
@@ -66,7 +64,7 @@ public boolean ignoreWeaponRayCast = false; //Игнорировать попа�
 private int distPerSec=1000; //Скорость лифта в секунду? В опциях не указывается?
 
 
-    public MeshObject(Mesh[] meshes, MultyTexture tex2, int xx, int yy, int zz, boolean realtimeLighting) {
+    public MeshObject(Mesh[] meshes, MultyTexture tex2, int xx, int yy, int zz, boolean _unused) {
 
 //Подготовка лифта
         clickTime = GameScreen.time;
@@ -80,7 +78,7 @@ private int distPerSec=1000; //Скорость лифта в секунду? В
 //Загрузка меша и его анимации
         Mesh mesh = meshes[0];
         meshData = new MeshClone(mesh);
-        meshData.lighting = realtimeLighting;
+        meshData.lighting = false;
         animation = new Morphing(
                 Morphing.create(meshes, 0, meshes.length), 
                 //Morphing.createNormals(meshes), 
@@ -95,7 +93,6 @@ private int distPerSec=1000; //Скорость лифта в секунду? В
         this.tex = tex2;
         this.set(xx, yy, zz);
         setHp(Integer.MAX_VALUE/2); //Делю на два на случай повышения здоровья
-        this.realtimeLighting = realtimeLighting;
     }
 
     public void set(int xx, int yy, int zz) {
@@ -304,11 +301,6 @@ private int distPerSec=1000; //Скорость лифта в секунду? В
     setFrame();
 
         
-    if(realtimeLighting && getPart()!=-1) {
-      //Graphics3D.transform(animation.getMesh(), character.transform`);
-      animation.getMesh().updateLighting(character.transform,true,scene.getHouse().getRooms()[getPart()]); //smoothNormals,lights
-    }
-
     super.update(scene, player);
     }
 
