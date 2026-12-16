@@ -65,5 +65,20 @@ public class Texture {
     /** animMIP.length - 1, если длина - степень двойки, иначе 0. */
     int animLenMask = 0;
 
-    public void updateAnimation() { /* анимация текстур вырезана */ }
+    public void updateAnimation() {
+        if(animMIP == null) return;
+        if(animLenMask == 0 && animMIP.length > 1) {
+            // ленивый кэш маски — 1 раз на текстуру
+            if(FastMath.isPow2(animMIP.length)) animLenMask = animMIP.length - 1;
+            else animLenMask = -1;
+        }
+        int idx;
+        // дешево: 1 глобальный тик >>5 (~32мс/кадр) + AND/% вместо %period+float
+        int tick = FrameClock.elapsed() >> 5;
+        if(animLenMask > 0) idx = tick & animLenMask;
+        else if(animLenMask == -1) idx = tick % animMIP.length;
+        else idx = 0;
+        Texture t = animMIP[idx];
+        rImg = t.rImg; mip = t.mip; brMip = t.brMip;
+    }
 }
