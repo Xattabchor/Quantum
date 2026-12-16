@@ -35,8 +35,6 @@ public final class GameScreen extends MyCanvas {
     
     public DialogScreen dialogScreen;
     public WeatherGenerator wg;
-    // screen glow quad during lightning (WEATHER_LIGHTING_GLOW, default on)
-    public static boolean lightingGlow = true;
     
     public static long time;
     public boolean doubleBright = false;
@@ -439,7 +437,7 @@ public final class GameScreen extends MyCanvas {
             g3d.shootIntensity -= QFPS.frameTime;
             if(g3d.shootIntensity < 0) g3d.shootIntensity = 0;
             
-            if(lighting && lightingGlow && !player.character.underRoof && wg != null) {
+            if(lighting && !player.character.underRoof && wg != null) {
                 Camera cam = player.getCamera();
                 wg.lightingEffect(g3d, cam != null ? cam.currentRotX : player.rotateX);
             }
