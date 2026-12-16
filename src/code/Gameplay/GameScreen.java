@@ -382,9 +382,6 @@ public final class GameScreen extends MyCanvas {
             } else scene.render(g, renderFrom, player);
 
             g3d.render();
-            g3d.shootIntensity -= QFPS.frameTime;
-            if(g3d.shootIntensity < 0) g3d.shootIntensity = 0;
-            
             if(lighting && !player.character.underRoof && wg != null) {
 				wg.lightingEffect(g3d, player.rotateX);
 			}

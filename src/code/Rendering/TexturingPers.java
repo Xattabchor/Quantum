@@ -276,11 +276,7 @@ x1++;
             cf = cg = cb = FastMath.div3(cf+cg+cb);
         }
         
-        if (LightMapper.cameraVectorLight && texture.drawmode == 6) {
-            af = div255(af * MathUtils.calcLightRender(nx, ny, nz, a.x - g3d.getCamera().m03, a.y - g3d.getCamera().m13, a.z - g3d.getCamera().m23));
-            bf = div255(bf * MathUtils.calcLightRender(nx, ny, nz, b.x - g3d.getCamera().m03, b.y - g3d.getCamera().m13, b.z - g3d.getCamera().m23));
-            cf = div255(cf * MathUtils.calcLightRender(nx, ny, nz, c.x - g3d.getCamera().m03, c.y - g3d.getCamera().m13, c.z - g3d.getCamera().m23));
-        }
+        // CAMERA_VECTOR_LIGHT вырезан
         if ((dmode == 5 || dmode == 6 || dmode == 9) && af < 1 && bf < 1 && cf < 1) {
             TexturingAffine.paintFill(g3d, a, b, c, 0);
             return;

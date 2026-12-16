@@ -83,12 +83,10 @@ public abstract class RenderObject {
     * при этом не изменён - им пользуется LightMapper, который пишет файлы.
     */
    protected static final int dirLight(int nx, int ny, int nz) {
-       if(DeviceProfile.fastLight) return MathUtils.calcLightDirFast(nx, ny, nz);
        return MathUtils.calcLight(nx, ny, nz, DirectX7.lightdirx, DirectX7.lightdiry, DirectX7.lightdirz);
    }
 
    private static final int microLight(int nx, int ny, int nz, int sx, int sy, int sz) {
-       if(DeviceProfile.fastLight) return MathUtils.microCalcLightFast(nx, ny, nz, sx, sy, sz);
        return MathUtils.microCalcLight(nx, ny, nz, sx, sy, sz);
    }
 
@@ -99,64 +97,31 @@ public abstract class RenderObject {
    public abstract boolean isVisible(int x1, int y1, int x2, int y2);
    
    public int getLight(Vertex a, int la, DirectX7 g3d) {
-       int lightLen = g3d.flashlightEnabled?6500:5000;
-       
        int lita= (-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
-       int fa=0;
-       int vec=255;
-       
-       if( (DirectX7.fDist > 1 && LightMapper.cameraVectorLight) || ((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) ) {
-           vec=microLight(nx,ny,nz,a.x-g3d.camera.m03,a.y-g3d.camera.m13,a.z-g3d.camera.m23);
-       }
-           
        if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
            lita = 0xff + a.rz * 0xFF / DirectX7.fDist;
-           if(LightMapper.cameraVectorLight) lita=lita*vec/255;
            if(lita < 0) lita = 0;
            else if(lita > 0xFF) lita = 0xFF;
        }
-       if((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) {
-           fa = (0xff + a.rz * 0xFF / lightLen) * vec / 255;
-           if(!g3d.flashlightEnabled) fa = fa * g3d.shootIntensity / g3d.shootLength;
-           if(fa < 0) fa = 0;
-           else if(fa > 0xFF) return 0xff;
-       }
-       
-       int la2 = ((la * lita ) >>8 ) + fa;
+       int la2 = (la * lita) >>8;
        if(la2 > 255) return 255;
        return la2;
    }
    
    
    public int[] getLight(Vertex a, int la, int la2, int la3, DirectX7 g3d) {
-       int lightLen = g3d.flashlightEnabled?6500:5000;
        int lita=(-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
-       int fa=0;
-       int vec=255;
-       if( (DirectX7.fDist > 1 && LightMapper.cameraVectorLight) || ((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) ) {
-           vec=microLight(nx,ny,nz,a.x-g3d.camera.m03,a.y-g3d.camera.m13,a.z-g3d.camera.m23);
-       }
-           
        if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
            lita = 0xff + a.rz * 0xFF / DirectX7.fDist;
-           if(LightMapper.cameraVectorLight) lita=lita*vec/255;
            if(lita < 0) lita = 0;
            else if(lita > 0xFF) lita = 0xFF;
        }
-       if((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) {
-           fa = (0xff + a.rz * 0xFF / lightLen) * vec / 255;
-           if(!g3d.flashlightEnabled) fa = fa * g3d.shootIntensity / g3d.shootLength;
-           if(fa < 0) fa = 0;
-           else if(fa > 0xFF) fa = 0xff;
-       }
-       
-       // Без new int[3] на каждую вершину: пишем в общий буфер (lightOut).
        int[] out=lightOut;
-       out[0] = (la * lita) / 255 + fa;
+       out[0] = (la * lita) / 255;
        if (out[0] > 255) out[0]=255;
-       out[1] = (la2 * lita) / 255 + fa;
+       out[1] = (la2 * lita) / 255;
        if (out[1] > 255) out[1]=255;
-       out[2] = (la3 * lita) / 255 + fa;
+       out[2] = (la3 * lita) / 255;
        if (out[2] > 255) out[2]=255;
        
        return out;

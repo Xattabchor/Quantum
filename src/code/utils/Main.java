@@ -579,7 +579,7 @@ public final class Main extends MIDlet {
             dos.writeInt(player.stdFov);
             dos.writeInt(player.zoomFov);
             dos.writeBoolean(player.zoom);
-            dos.writeBoolean(scene.getG3D().flashlightEnabled);
+            dos.writeBoolean(false);
 
             int weapons = 0;
             int weapons2 = 0;
@@ -752,7 +752,7 @@ public final class Main extends MIDlet {
                 player.stdFov = dis.readInt();
                 player.zoomFov = dis.readInt();
                 player.zoom = dis.readBoolean();
-                if(version <= -3) scene.getG3D().flashlightEnabled = dis.readBoolean();
+                if(version <= -3) dis.readBoolean();
 
                 int weapc = dis.readInt();
                 int current = dis.readInt();

@@ -19,7 +19,6 @@ package code.utils;
  *
  * Ключи setting.txt (секция без группы, все опциональны):
  *   CPU_PROFILE=AUTO|ARM9|FAST   - принудительный выбор профиля
- *   FAST_LIGHT=0|1               - целочисленное освещение вместо double
  *   PERSPECTIVE_STEP=0..256      - шаг перспективной коррекции (0 = как раньше)
  *   NEAR_ONLY=0|1                - симулировать/столкновлять только объекты
  *                                  рядом с игроком (Main.updateOnlyNear*)
@@ -59,8 +58,6 @@ public final class DeviceProfile {
     public static int cpu = CPU_AUTO;
     /** ARM9-класс: всё, что без FPU/делителя и с маленьким heap. */
     public static boolean lowEnd = false;
-    /** Целочисленное освещение вместо double (см. MathUtils.*Fast). */
-    public static boolean fastLight = false;
     /** >0 - переопределить Main.q (шаг перспективной коррекции в пикселах). */
     public static int perspectiveStep = 0;
     /** Обновлять только объекты рядом с игроком (значения по умолчанию для
@@ -120,7 +117,6 @@ public final class DeviceProfile {
         symbian = isSymbian();
 
         int forced = CPU_AUTO;
-        int fastLightOpt = -1;
         int nearOnlyOpt = -1;
         int aiLodOpt = -1;
         int morphLodOpt = -1;
@@ -137,7 +133,6 @@ public final class DeviceProfile {
                 else if(equalsIgnoreCase(prof, "FAST") || prof.equals("2")) forced = CPU_FAST;
                 else forced = CPU_AUTO;
             }
-            fastLightOpt = settings.getIntNoLang("FAST_LIGHT", -1);
             nearOnlyOpt = settings.getIntNoLang("NEAR_ONLY", -1);
             aiLodOpt = settings.getIntNoLang("AI_LOD", -1);
             morphLodOpt = settings.getIntNoLang("MORPH_LOD", -1);
@@ -173,7 +168,6 @@ public final class DeviceProfile {
         // Значения по умолчанию: на ARM9 убираем double из освещения и
         // отключаем самые дорогие постэффекты кадра. Явный ключ в
         // setting.txt всегда важнее, кроме ULTRA.
-        fastLight = fastLightOpt >= 0 ? (fastLightOpt == 1) : lowEnd;
         nearOnly = nearOnlyOpt >= 0 ? (nearOnlyOpt == 1) : lowEnd;
         aiLod = aiLodOpt >= 0 ? (aiLodOpt == 1) : lowEnd;
         morphLod = morphLodOpt >= 0 ? (morphLodOpt == 1) : lowEnd;
@@ -193,7 +187,7 @@ public final class DeviceProfile {
             nearOnly = true;
             aiLod = true; aiLodDist = 6000 * 6000;
             morphLod = true; morphLodDist = 6000;
-            fastCull = true; fastLight = true; fastSetup = true;
+            fastCull = true; fastSetup = true;
             if(perspectiveStep == 0) perspectiveStep = 32;
         }
 
@@ -207,7 +201,6 @@ public final class DeviceProfile {
         System.out.println("DeviceProfile: cpu=" + getName()
                 + " ultra=" + (ultra ? 1 : 0)
                 + " platform=" + platform
-                + " fastLight=" + (fastLight ? 1 : 0)
                 + " nearOnly=" + (nearOnly ? 1 : 0)
                 + " aiLod=" + (aiLod ? 1 : 0)
                 + " morphLod=" + (morphLod ? 1 : 0)

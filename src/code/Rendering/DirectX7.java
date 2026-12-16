@@ -44,10 +44,7 @@ public final class DirectX7 {
    
    private final RenderObjectBuffer buffer;
    public int lx,ly,lz = 0;
-   public int shootIntensity = 0;
-   public int shootLength = 0;
    public static boolean useAutoWMove = true; //wtf is this
-   public boolean flashlightEnabled = false;
 
    public DirectX7(int width, int height) {
 

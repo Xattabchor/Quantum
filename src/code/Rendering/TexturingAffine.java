@@ -1766,11 +1766,7 @@ static final void paintAffine_9(DirectX7 g3d, Texture texture,
         }
         if(a.sy == c.sy) return;
 
-		if (LightMapper.cameraVectorLight && texture.drawmode == 6) {
-			ar = FastMath.div255(ar * MathUtils.calcLightRender(nx, ny, nz, a.x - g3d.getCamera().m03, a.y - g3d.getCamera().m13, a.z - g3d.getCamera().m23));
-			br = FastMath.div255(br * MathUtils.calcLightRender(nx, ny, nz, b.x - g3d.getCamera().m03, b.y - g3d.getCamera().m13, b.z - g3d.getCamera().m23));
-			cr = FastMath.div255(cr * MathUtils.calcLightRender(nx, ny, nz, c.x - g3d.getCamera().m03, c.y - g3d.getCamera().m13, c.z - g3d.getCamera().m23));
-		}
+		// CAMERA_VECTOR_LIGHT вырезан (фонарик/динамика)
 
 
         final int[] tex = texture.rImg.img;

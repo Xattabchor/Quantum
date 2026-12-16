@@ -430,9 +430,8 @@ public abstract class RoomObject {
         
                 return 1;
             } else if(hcCommand.equals("FLASHLIGHT")) {
-                if(!set) return (gs.scene.getG3D().flashlightEnabled?!inverse:inverse)?1:0;
-                if(!toggle) gs.scene.getG3D().flashlightEnabled=!inverse;
-                else gs.scene.getG3D().flashlightEnabled ^= true;
+                if(!set) return 0;
+                // фонарик вырезан
             } else if(obj instanceof Player && hcCommand.indexOf("ITEM_COUNT_")==0) {
                 return player.items.itemsCount(command.substring(11,command.length()));
             } else if(hcCommand.equals("ACTIVABLE")) {

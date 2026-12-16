@@ -87,8 +87,6 @@ public final class Weapon {
     public float customPosX = 1.0F;
     public boolean centreAlign = false;
     
-    public boolean shootLight=true;
-    
 	public float ammoPriceFactor = 1 / 3f;
 	public int ammoBundled = 100, ammoInShop = 100;
 
@@ -442,7 +440,6 @@ public final class Weapon {
         if (frame == -256) {
             if (magazine.rounds > 0) {
                 frame = 0;
-                if(shootLight) g3d.shootIntensity=g3d.shootLength=shotTime*90;
                 
                 if (shoot != null && Main.isSounds && Main.sounds != 0) {
                     Asset.getSound(reload).stop();
