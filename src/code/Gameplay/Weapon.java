@@ -363,33 +363,29 @@ public final class Weapon {
             long dist = Integer.MAX_VALUE;
             Vector objects = house.getObjects();
             Vector3D headPos = new Vector3D();
+            final long maxDist2 = distance * distance;
+            final int objCount = objects.size();
 
-            for (int var8 = 0; var8 < objects.size(); ++var8) {
-                GameObject obj;
-                if (objects.elementAt(var8) instanceof GameObject) {
-                    obj = (GameObject) objects.elementAt(var8);
-                    if(obj instanceof MeshObject) if(((MeshObject)obj).ignoreWeaponRayCast) continue;
-                    if (obj != pobj && !obj.isDead()) {
-                        Character chr = obj.getCharacter();
-                        Matrix mat2 = chr.getTransform();
-                        headPos.set(mat2.m03, mat2.m13 + chr.getHeight(), mat2.m23);
-                        int radius = chr.getRadius();
-                        long dist2;
-                        if (MathUtils2.distanceToRay(headPos, start, end) < radius * radius) {
-                            Vector3D var35;
-                            int x = headPos.x - start.x;
-                            int y = headPos.y - start.y;
-                            int z = headPos.z - start.z;
-                            dist2 = (long) x * (long) x + (long) y * (long) y + (long) z * (long) z;
-                        } else {
-                            dist2 = Integer.MAX_VALUE;
-                        }
-
-                        if (dist2 < dist) {
-                            damagedEnemy = obj;
-                            dist = dist2;
-                        }
-                    }
+            for (int var8 = 0; var8 < objCount; ++var8) {
+                Object raw = objects.elementAt(var8);
+                if (!(raw instanceof GameObject)) continue;
+                GameObject obj = (GameObject) raw;
+                if(obj instanceof MeshObject && ((MeshObject)obj).ignoreWeaponRayCast) continue;
+                if (obj == pobj || obj.isDead()) continue;
+                Character chr = obj.getCharacter();
+                // ранний отсеч по дистанции без distanceToRay — далёкие боты не считаем вообще
+                if (chr.distance(pchar) > maxDist2) continue;
+                Matrix mat2 = chr.getTransform();
+                headPos.set(mat2.m03, mat2.m13 + chr.getHeight(), mat2.m23);
+                int radius = chr.getRadius();
+                if (MathUtils2.distanceToRay(headPos, start, end) >= radius * radius) continue;
+                int x = headPos.x - start.x;
+                int y = headPos.y - start.y;
+                int z = headPos.z - start.z;
+                long dist2 = (long) x * (long) x + (long) y * (long) y + (long) z * (long) z;
+                if (dist2 < dist) {
+                    damagedEnemy = obj;
+                    dist = dist2;
                 }
             }
 
