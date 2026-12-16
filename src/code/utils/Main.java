@@ -46,7 +46,7 @@ public final class Main extends MIDlet {
     public static boolean fullScreenSight = false;
 
     private static String savename;
-    public static boolean corpses = false, hideHud = false, frameskip = false, mipMapping = true;
+    public static boolean hideHud = false, frameskip = false, mipMapping = true;
     public static int displaySize = 80;
 
     public static int floorOffsetSZ = 0;
@@ -204,8 +204,8 @@ public final class Main extends MIDlet {
                 fogQ = var6.readInt();
                 pixelsQ = var6.readInt();
                 frameskip = var6.readBoolean();
-                corpses = var6.readBoolean();
-                var6.readBoolean(); // бывший blood - вырезан, слот сохранен
+                var6.readBoolean(); // бывший corpses - вырезан
+                var6.readBoolean(); // бывший blood - вырезан
                 mipMapping = var6.readBoolean();
                 DeveloperMenu.debugMode = var6.readBoolean();
                 lang = var6.readInt();
@@ -287,7 +287,6 @@ public final class Main extends MIDlet {
         pixelsQ = 2;
         fogQ = 2; //0-off 1 - lq 2 - hq
 
-        corpses = false;
         mipMapping = true;
         lang = -1;
         mouseSpeed = 66;
@@ -392,10 +391,6 @@ public final class Main extends MIDlet {
         return frameskip;
     }
 
-    public static final boolean isCorpses() {
-        return corpses;
-    }
-
     public static final boolean isMipMapping() {
         return mipMapping;
     }
@@ -452,7 +447,7 @@ public final class Main extends MIDlet {
             dos.writeInt(fogQ);
             dos.writeInt(pixelsQ);
             dos.writeBoolean(frameskip);
-            dos.writeBoolean(corpses);
+            dos.writeBoolean(false); // бывший corpses
             dos.writeBoolean(false); // бывший blood
             dos.writeBoolean(mipMapping);
             dos.writeBoolean(DeveloperMenu.debugMode);

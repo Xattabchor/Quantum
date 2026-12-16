@@ -24,7 +24,7 @@ public final class Setting extends Selectable {
 
         IniFile lang = Main.getGameText();
 		
-        String[] options = new String[18 + (hasLangSelect() ? 1 : 0)];
+        String[] options = new String[17 + (hasLangSelect() ? 1 : 0)];
         boolean[] center = new boolean[options.length];
         set(Main.getFont(), options, null, lang.get("BACK"), center);
         setItems();
@@ -96,9 +96,6 @@ public final class Setting extends Selectable {
         ms[i] = false;
         if(Main.fogQ == 0) var2[i] = lang.get("FOGQ") + ":" + lang.get("OFF");
         if(Main.fogQ == 1) var2[i] = lang.get("FOGQ") + ":" + lang.get("LLQ");
-        i++;
-        var2[i] = lang.get("CORPSES") + ":" + (Main.isCorpses() ? lang.get("ON") : lang.get("OFF"));
-        ms[i] = false;
         i++;
         var2[i] = lang.get("MIPMAPPING") + ":" + (Main.isMipMapping() ? lang.get("ON") : lang.get("OFF"));
         ms[i] = false;
@@ -226,8 +223,6 @@ public final class Setting extends Selectable {
         id++;
         if(var1 == id) Main.fogQ = (Math.max(0, Main.fogQ - 1));
         id++;
-        if(var1 == id) Main.corpses = false;
-        id++;
         if(var1 == id) Main.mipMapping = false;
         id++;
         if(var1 == id) Main.frameskip = false;
@@ -292,8 +287,6 @@ public final class Setting extends Selectable {
         if(var1 == id) Main.pixelsQ = (Math.min(2, Main.pixelsQ + 1));
         id++;
         if(var1 == id) Main.fogQ = (Math.min(2, Main.fogQ + 1));
-        id++;
-        if(var1 == id) Main.corpses = true;
         id++;
         if(var1 == id) Main.mipMapping = true;
         id++;

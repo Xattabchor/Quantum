@@ -3,7 +3,6 @@ import code.Gameplay.Objects.GameObject;
 import code.AI.Zombie;
 import code.AI.Bot;
 import code.AI.NPC;
-import code.AI.misc.Corpse;
 import code.AI.BigZombie;
 import code.Math.Matrix;
 import code.AI.Player;
@@ -289,40 +288,6 @@ if(Main.updateOnlyNear) objects= house.getNearObjectsForUpdate(player.getPart())
       while(i < objects.size()) {
           if(objects.elementAt(i) instanceof GameObject) {
          if((obj = (GameObject)objects.elementAt(i)).isTimeToRenew()) {
-
-if(Main.corpses) {
-if(obj instanceof Zombie)
-{
-Zombie zom=(Zombie)obj;
-Corpse corpse=new Corpse(zom.meshImage.getAnimation().getFrame(),zom.getCharacter().getTransform(),zom.meshImage,Zombie.texture);
-house.addObject(corpse);
-}
-if(obj instanceof BigZombie)
-{
-BigZombie zom=(BigZombie)obj;
-Corpse corpse=new Corpse(zom.meshImage.getAnimation().getFrame(),zom.getCharacter().getTransform(),zom.meshImage,BigZombie.texture);
-house.addObject(corpse);
-}
-if(obj instanceof NPC)
-{
-NPC npc=(NPC)obj;
-if(npc.currentSprite!=null)
-{
-Corpse corpse=new Corpse(0,npc.getCharacter().getTransform(),null,null);
-corpse.spr=new Sprite(npc.currentSprite.textures[npc.currentSprite.textures.length-1],npc.currentSprite.scale);
-corpse.spr.mirX=npc.currentSprite.mirX;
-house.addObject(corpse);
-}
-else
-{
-if(npc.meshImage!=null) {
-    Corpse corpse=new Corpse(npc.meshImage.getAnimation().getFrame(),npc.getCharacter().getTransform(),npc.meshImage,npc.mt);
-    house.addObject(corpse);    
-}
-}
-}
-}
-
 
             house.removeObject(obj);
             

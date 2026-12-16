@@ -84,9 +84,7 @@ public class WeaponCreator {
 				
                 wp.lowPatronAmount = obj.getInt("LOW_PATRON_AMOUNT", wp.lowPatronAmount);
 
-                if(obj.get("SPREAD") != null) wp.spread = obj.getInt("SPREAD", 0);
-                else if(obj.get("DISPERSION") != null) wp.spread = obj.getInt("DISPERSION", 0);
-                if(wp.spread < 0) wp.spread = 0;
+                // SPREAD вырезан
                 
                 return wp;
             }
