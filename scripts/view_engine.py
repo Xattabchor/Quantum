@@ -84,7 +84,7 @@ class Cam:
         z = getattr(self, 'zoom', 1.0)
         return (t*z + self.cx, -y*z + self.cy, dep)        # sy = -camY + centreY
 
-def render(mesh, cam, mode='flat', bolt_range=None, atlas=None, shade=(1.0,0,0)):
+def render(mesh, cam, mode='flat', bolt_range=None, atlas=None, shade=(1.0,1.0,1.0)):
     V, F = mesh['V'], mesh['F']
     proj = [cam.project(v) for v in V]
     W, H = cam.w, cam.h
