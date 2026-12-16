@@ -435,6 +435,8 @@ public class LevelLoader {
             }
             
             
+            GameScreen.lightingGlow = getBoolean("WEATHER_LIGHTING_GLOW", lvl, setting, true);
+
             int[] lightingTimes = null;
             userClrs = getString("WEATHER_LIGHTING", lvl, setting); //Lightings
             if(userClrs!=null) lightingTimes = GameIni.cutOnInts(userClrs, ',', ';');
