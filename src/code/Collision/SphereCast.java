@@ -172,27 +172,6 @@ public final class SphereCast {
         return col;
     }
     
-    /**
-     * Дешёвая отсечка ребра: если точка дальше rad от AABB ребра хотя бы по
-     * одной оси, расстояние до ребра заведомо больше rad.
-     */
-    private static boolean edgeFar(Vector3D p, Vector3D a, Vector3D b, int rad) {
-        int min = a.x < b.x ? a.x : b.x;
-        int max = a.x > b.x ? a.x : b.x;
-        int d = p.x < min ? min - p.x : (p.x > max ? p.x - max : 0);
-        if(d > rad) return true;
-
-        min = a.y < b.y ? a.y : b.y;
-        max = a.y > b.y ? a.y : b.y;
-        d = p.y < min ? min - p.y : (p.y > max ? p.y - max : 0);
-        if(d > rad) return true;
-
-        min = a.z < b.z ? a.z : b.z;
-        max = a.z > b.z ? a.z : b.z;
-        d = p.z < min ? min - p.z : (p.z > max ? p.z - max : 0);
-        return d > rad;
-    }
-
     private static int distanceSphereToPolygon(Vector3D a, Vector3D b, Vector3D c, Vector3D nor,
             Vector3D point, int rad) {
         temp.x=point.x-a.x;
@@ -211,20 +190,7 @@ public final class SphereCast {
             return dis;
         }
 
-        // Ребро, которое заведомо дальше rad, не может дать min <= rad*rad,
-        // поэтому дорогое distanceToLine() (внутри 64-битное деление) для него
-        // не вызывается вовсе.
-        final int len1 = edgeFar(point, a, b, rad) ? Integer.MAX_VALUE : MathUtils2.distanceToLine(point, a, b);
-        final int len2 = edgeFar(point, b, c, rad) ? Integer.MAX_VALUE : MathUtils2.distanceToLine(point, b, c);
-        final int len3 = edgeFar(point, c, a, rad) ? Integer.MAX_VALUE : MathUtils2.distanceToLine(point, c, a);
-
-        int min = len1;
-        if(len2 < min) min = len2;
-        if(len3 < min) min = len3;
-        // FastMath.isqrt точнее, чем (int)(1/invSqrt(x)) (у того ~1-2% ошибки),
-        // и не требует float-деления 1/x, которое на ARM9 очень дорогое.
-        if(min <= rad*rad) return rad - FastMath.isqrt(min);
-        return Integer.MAX_VALUE;
+        return Integer.MAX_VALUE; // точные ребра вырезаны
     }
 
     private static int distanceSphereToPolygon(Vector3D a, Vector3D b, Vector3D c, Vector3D d, Vector3D nor,
@@ -245,16 +211,6 @@ public final class SphereCast {
             return dis;
         }
 
-        final int len1 = edgeFar(point, a, b, rad) ? Integer.MAX_VALUE : MathUtils2.distanceToLine(point, a, b);
-        final int len2 = edgeFar(point, b, c, rad) ? Integer.MAX_VALUE : MathUtils2.distanceToLine(point, b, c);
-        final int len3 = edgeFar(point, c, d, rad) ? Integer.MAX_VALUE : MathUtils2.distanceToLine(point, c, d);
-        final int len4 = edgeFar(point, d, a, rad) ? Integer.MAX_VALUE : MathUtils2.distanceToLine(point, d, a);
-
-        int min = len1;
-        if(len2 < min) min = len2;
-        if(len3 < min) min = len3;
-        if(len4 < min) min = len4;
-        if(min <= rad*rad) return rad - FastMath.isqrt(min);
         return Integer.MAX_VALUE;
     }
 

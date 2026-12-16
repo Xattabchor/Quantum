@@ -51,8 +51,6 @@ public Morphing animation; //Сам меш с анимацией
 public MultyTexture tex; //Материалы
 public BoundingBox boundingBox; //BoundingBox
 public int addsz=1500; //Смещение в буффере экрана
-public boolean precCol=false; //Точная физика столкновений
-
 public boolean liftReUse = true; //Лифт может быть использован повторно
 public boolean liftCanBePaused = false; //Лифт можно поставить на паузу
 public boolean liftCycled = false; //Лифт зациклен

@@ -168,12 +168,7 @@ public final class House {
             for(int i = 0; i < nearObj.size(); i++) {
 
                 Object obj = nearObj.elementAt(i);
-                if(obj instanceof MeshObject) {
-                    MeshObject point = (MeshObject) obj;
-                    if(point.precCol) {
-                        col |= point.sphereCollisionTest(pos, rad);
-                    }
-                }
+                // precCol вырезан
 
             }
         }
@@ -208,12 +203,7 @@ public final class House {
             for(int i = 0; i < nearObj.size(); i++) {
 
                 Object obj = nearObj.elementAt(i);
-                if(obj instanceof MeshObject) {
-                    MeshObject point = (MeshObject) obj;
-                    if(point.precCol) {
-                        col |= point.sphereCollisionTest(pos, rad);
-                    }
-                }
+                // precCol вырезан
 
             }
         }
@@ -233,12 +223,7 @@ public final class House {
         for(int i = 0; i < nearObj.size(); i++) {
             Object obj = nearObj.elementAt(i);
 
-            if(obj instanceof MeshObject) {
-                MeshObject point = (MeshObject) obj;
-                if(point.precCol && (!rayIsFromWeapons || !point.ignoreWeaponRayCast)) {
-                    point.rayCast(ray);
-                }
-            }
+                // precCol/rayCast мешей вырезан
         }
 
     }
@@ -270,12 +255,7 @@ public final class House {
         for(int i = 0; i < nearObj.size(); i++) {
             Object obj = nearObj.elementAt(i);
 
-            if(obj instanceof MeshObject) {
-                MeshObject point = (MeshObject) obj;
-                if(point.precCol) {
-                    point.computeHeight(height);
-                }
-            }
+                // precCol computeHeight вырезан
         }
     }
 

@@ -1022,7 +1022,7 @@ public class LevelLoader {
                     }
                     
                     mobj.ignoreWeaponRayCast = getInt("IGNORE_WEAPON_RAYCAST", obj, Main.settings, key, lvl, 0) == 1;
-                    mobj.precCol = getInt("PRECISE_COLLISION", obj, Main.settings, key, 0) == 1;
+                    // PRECISE_COLLISION вырезан
                     
                     lastAddedObject = mobj;
                     scene.getHouse().addObject((RoomObject) mobj);
