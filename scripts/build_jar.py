@@ -87,11 +87,17 @@ def swap_sb(data, old=b'java/lang/StringBuilder', new=b'java/lang/StringBuffer')
 
 def main():
     # 1-2: дерево master + патч
+    # usage: build_jar.py [out.jar patch1 patch2 ...]  (default: все патчи)
+    outjar = OUT_JAR
+    patches = list(PATCHES)
+    if len(sys.argv) > 1:
+        outjar = sys.argv[1]
+        patches = sys.argv[2:]
     if os.path.exists(BT):
         shutil.rmtree(BT)
     os.makedirs(BT)
     sh(f'git archive {MASTER_SHA} | tar -x -C {BT}', cwd=ROOT)
-    for pt in PATCHES:
+    for pt in patches:
         sh(f'cd {BT} && patch -p1 < {pt}')
 
     # 3-4-5: компиляция (стабы + игра вместе, стабы через -sourcepath)
@@ -113,7 +119,7 @@ def main():
                 fresh.add(os.path.relpath(os.path.join(dp, f), out).replace(os.sep, '/'))
     swapped = 0
     with zipfile.ZipFile(SRC_JAR) as zin, \
-         zipfile.ZipFile(OUT_JAR, 'w', zipfile.ZIP_DEFLATED) as zout:
+         zipfile.ZipFile(outjar, 'w', zipfile.ZIP_DEFLATED) as zout:
         for it in zin.infolist():
             n = it.filename
             if n.endswith('.class'):
@@ -128,8 +134,8 @@ def main():
             d = swap_sb(open(os.path.join(out, n), 'rb').read())
             swapped += 1
             zout.writestr(zipfile.ZipInfo(n), d)
-    z = zipfile.ZipFile(OUT_JAR)
-    print('ГОТОВО:', OUT_JAR)
+    z = zipfile.ZipFile(outjar)
+    print('ГОТОВО:', outjar)
     print('  классов:', len([n for n in z.namelist() if n.endswith(".class")]),
           '| ресурсов:', len([n for n in z.namelist() if not n.endswith(".class")]),
           '| StringBuilder->StringBuffer:', swapped)
