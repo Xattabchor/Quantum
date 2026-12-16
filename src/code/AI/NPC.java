@@ -277,14 +277,14 @@ public final class NPC extends Bot {
             }
         }
         
-        if(muzzleFlash != null && FrameClock.time() - lastAttack <= muzzleFlashTimer) {
+        if(!code.utils.DeviceProfile.ultra && muzzleFlash != null && FrameClock.time() - lastAttack <= muzzleFlashTimer) {
             muzzleFlashPos.transform(character.transform);
             muzzleFlash.pos.set(muzzleFlashPos.sx, muzzleFlashPos.sy - FastMath.div2(muzzleFlash.getHeight()), muzzleFlashPos.rz);
             muzzleFlash.project(g3d.getInvCamera(), g3d);
             g3d.addRenderObject(muzzleFlash, x1, y1, x2, y2);
             muzzleFlash.sz += character.getRadius();
         }
-        renderBlood(g3d, 1500);
+        if(!code.utils.DeviceProfile.ultra) renderBlood(g3d, 1500);
     }
     
     public void setSprite(DirectX7 g3d) {

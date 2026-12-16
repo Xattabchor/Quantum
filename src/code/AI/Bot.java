@@ -58,6 +58,7 @@ public abstract class Bot extends GameObject {
     }
 
     protected final void renderBlood(DirectX7 g3d, int sz) {
+        if(code.utils.DeviceProfile.ultra) return;
         if(blood.isBleeding()) {
             blood.render(g3d, 3250, bloodPos);
             bloodPos.add(-bloodSpeed.x * QFPS.frameTime / 50, -bloodSpeed.y * QFPS.frameTime / 50, -bloodSpeed.z * QFPS.frameTime / 50);
@@ -97,9 +98,11 @@ public abstract class Bot extends GameObject {
      */
     protected boolean aiFar = false;
 
+    private static int ultraTick;
     public final void update(Scene scene, Player player) {
         aiFar = DeviceProfile.aiLod && player != null
                 && character.distance(player.character) > DeviceProfile.aiLodDist;
+        if(code.utils.DeviceProfile.ultra && aiFar && ((ultraTick++ & 1) == 0)) return;
 
         if (!isDead()) action(scene);
         else {

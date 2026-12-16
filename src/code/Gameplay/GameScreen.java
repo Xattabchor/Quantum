@@ -389,7 +389,7 @@ public final class GameScreen extends MyCanvas {
 				wg.lightingEffect(g3d, player.rotateX);
 			}
 
-            if(vignette != null) applyVignette(g3d.getDisplay()); //maybe i should remove all these vignette stuff?
+            if(!code.utils.DeviceProfile.ultra && vignette != null) applyVignette(g3d.getDisplay());
         } catch (Exception ext) {
             if(DeveloperMenu.debugMode) ext.printStackTrace();
         }
@@ -401,9 +401,11 @@ public final class GameScreen extends MyCanvas {
             // Профиль CPU на них не влияет (по запросу автора).
             // DOUBLE_BRIGHT (удвоение яркости applySub) вырезан полностью -
             // ключ в level.ini безопасно игнорируется.
-            if(playerDied) deathScr(g3d.getDisplay());
-            if(player.isDamaged()) damageScr(g3d.getDisplay());
-            if(bloom) fastbloomScr(g3d);
+            if(!code.utils.DeviceProfile.ultra) {
+                if(playerDied) deathScr(g3d.getDisplay());
+                if(player.isDamaged()) damageScr(g3d.getDisplay());
+                if(bloom) fastbloomScr(g3d);
+            }
         } catch (Exception ext) {
             if(DeveloperMenu.debugMode) ext.printStackTrace();
         }

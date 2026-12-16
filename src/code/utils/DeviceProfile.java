@@ -84,6 +84,8 @@ public final class DeviceProfile {
 
     /** FAST_SETUP: коэффициенты тумана в подготовке полигонов без idiv (+/-1/255). */
     public static boolean fastSetup = false;
+    /** ULTRA: сверхлёгкий режим без ассетов — форсит NEAR_ONLY/AI_LOD/FAST_SETUP + гасит постэффекты/кровь. */
+    public static boolean ultra = false;
 
     public static String platform = "";
     public static String osName = null;
@@ -160,9 +162,17 @@ public final class DeviceProfile {
 
         lowEnd = cpu == CPU_ARM9;
 
+        // ULTRA: сверхлёгкий без ассетов (форсит кодовые ветки, гасит постэффекты)
+        ultra = false;
+        if(settings != null) {
+            int ultraOpt = settings.getIntNoLang("ULTRA", -1);
+            if(ultraOpt >= 0) ultra = ultraOpt == 1;
+            else ultra = lowEnd; // на ARM9 по умолчанию ультра, на FAST выкл — opt-in/out
+        }
+
         // Значения по умолчанию: на ARM9 убираем double из освещения и
         // отключаем самые дорогие постэффекты кадра. Явный ключ в
-        // setting.txt всегда важнее.
+        // setting.txt всегда важнее, кроме ULTRA.
         fastLight = fastLightOpt >= 0 ? (fastLightOpt == 1) : lowEnd;
         nearOnly = nearOnlyOpt >= 0 ? (nearOnlyOpt == 1) : lowEnd;
         aiLod = aiLodOpt >= 0 ? (aiLodOpt == 1) : lowEnd;
@@ -178,6 +188,15 @@ public final class DeviceProfile {
         if(renderScale < 25) renderScale = 25;
         if(renderScale > 100) renderScale = 100;
 
+        if(ultra) {
+            // вариант 2: графика+физика кодом, ассеты не трогаем
+            nearOnly = true;
+            aiLod = true; aiLodDist = 6000 * 6000;
+            morphLod = true; morphLodDist = 6000;
+            fastCull = true; fastLight = true; fastSetup = true;
+            if(perspectiveStep == 0) perspectiveStep = 32;
+        }
+
         if(lowEnd && perspectiveStep == 0 && settings != null
                 && settings.getIntNoLang("PERSPECTIVE_STEP", -1) < 0) {
             // На ARM9 шаг коррекции чуть крупнее: реже выполняется
@@ -186,6 +205,7 @@ public final class DeviceProfile {
         }
 
         System.out.println("DeviceProfile: cpu=" + getName()
+                + " ultra=" + (ultra ? 1 : 0)
                 + " platform=" + platform
                 + " fastLight=" + (fastLight ? 1 : 0)
                 + " nearOnly=" + (nearOnly ? 1 : 0)
