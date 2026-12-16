@@ -34,7 +34,10 @@ TOOLS_TGZ = 'https://registry.npmjs.org/dataslope-tools-jar/-/dataslope-tools-ja
 SRC_JAR = os.path.join(ROOT, 'downloads', 'Quantum_Sym9_Mode9.jar')
 OUT_JAR = os.path.join(ROOT, 'downloads', 'Quantum_dmode14.jar')
 MASTER_SHA = '214a3fc'
-PATCH = os.path.join(ROOT, 'downloads', 'dmode14_softrender.patch')
+PATCHES = [
+    os.path.join(ROOT, 'downloads', 'dmode14_softrender.patch'),
+    os.path.join(ROOT, 'downloads', 'blink_light.patch'),
+]
 
 
 def sh(cmd, **kw):
@@ -87,7 +90,8 @@ def main():
         shutil.rmtree(BT)
     os.makedirs(BT)
     sh(f'git archive {MASTER_SHA} | tar -x -C {BT}', cwd=ROOT)
-    sh(f'cd {BT} && patch -p1 < {PATCH}')
+    for pt in PATCHES:
+        sh(f'cd {BT} && patch -p1 < {pt}')
 
     # 3-4-5: компиляция (стабы + игра вместе, стабы через -sourcepath)
     javac = get_javac()
