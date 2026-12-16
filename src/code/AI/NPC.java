@@ -284,7 +284,6 @@ public final class NPC extends Bot {
             g3d.addRenderObject(muzzleFlash, x1, y1, x2, y2);
             muzzleFlash.sz += character.getRadius();
         }
-        if(!code.utils.DeviceProfile.ultra) renderBlood(g3d, 1500);
     }
     
     public void setSprite(DirectX7 g3d) {

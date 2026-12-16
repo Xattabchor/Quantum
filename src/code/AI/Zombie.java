@@ -17,7 +17,6 @@ import java.util.Vector;
 public final class Zombie extends Bot {
 
     public static byte fallDeath = 1;
-    public static boolean bloodHas = true;
     public static int maxHP = 400;
     public static int model_height = 2000;
     private static BoundingBox boundingBox;
@@ -56,7 +55,6 @@ public final class Zombie extends Bot {
         character.getTransform().setIdentity();
         set(pos);
         deathFall=Zombie.fallDeath;
-        hasBlood = BigZombie.bloodHas;
     }
 
     public final void set(Vector3D pos) {
@@ -94,8 +92,6 @@ public final class Zombie extends Bot {
         meshImage.sz += this.character.getRadius();
         if (character.oldFloorPoly != null && character.oldFloorPoly.sz > meshImage.sz) character.oldFloorPoly.sz = meshImage.sz - 1;
        
-       
-        renderBlood(g3d, 1500);
     }
 
     protected final void action(Scene scene) {

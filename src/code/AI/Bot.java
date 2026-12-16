@@ -1,7 +1,5 @@
 package code.AI;
 
-import code.AI.misc.Blood;
-import code.AI.misc.Trace;
 import code.Collision.Ray;
 import code.Gameplay.Map.Character;
 import code.Gameplay.Map.House;
@@ -30,62 +28,33 @@ public abstract class Bot extends GameObject {
     private static final Vector3D up = new Vector3D();
     private static final Vector3D dir = new Vector3D();
 
-    private Blood blood = new Blood(this);
-    private final Vector3D bloodSpeed = new Vector3D();
-    private final Vector3D bloodPos = new Vector3D();
-    private Trace bloodwall = null;
     public int fraction = 0;
     public byte deathFall = 1;
     public boolean visiblityCheck = false;
-    public boolean hasBlood = true;
     //public int[] observable;
 
     public void set(Vector3D pos) {
         character.reset();
         character.getTransform().setPosition(pos.x, pos.y, pos.z);
         setPart(-1);
-        blood.reset();
+        // blood вырезан
     }
 
     public void destroy() {
-        blood.destroy();
-        bloodwall = null;
-        blood = null;
+        // blood вырезан
     }
 
     protected final boolean isNeedRecomputePart() {
         return super.isNeedRecomputePart();
     }
 
-    protected final void renderBlood(DirectX7 g3d, int sz) {
-        if(code.utils.DeviceProfile.ultra) return;
-        if(blood.isBleeding()) {
-            blood.render(g3d, 3250, bloodPos);
-            bloodPos.add(-bloodSpeed.x * QFPS.frameTime / 50, -bloodSpeed.y * QFPS.frameTime / 50, -bloodSpeed.z * QFPS.frameTime / 50);
-        }
-
-    }
-
     public boolean damage(GameObject obj, int dmg) {
-        if (dmg > 0) {
+        if (dmg > 0 && obj != null) {
             Matrix mat = character.getTransform();
-
-            if(hasBlood) {
-                bloodPos.set(mat.m03, mat.m13 + character.getHeight(), mat.m23);
-    
-                if(obj != null) {
-                    Matrix mat2 = obj.getCharacter().getTransform();
-                    tmpVec.set(mat.m03 - mat2.m03, mat.m13 - mat2.m13, mat.m23 - mat2.m23);
-    
-                    tmpVec.setLength2(dmg * character.getRadius() / 400);
-                    character.getSpeed().set(tmpVec.x, tmpVec.y, tmpVec.z);
-    
-                    tmpVec.setLength2(60);
-                    bloodSpeed.set(tmpVec);
-                }
-    
-                blood.bleed();
-            }
+            Matrix mat2 = obj.getCharacter().getTransform();
+            tmpVec.set(mat.m03 - mat2.m03, mat.m13 - mat2.m13, mat.m23 - mat2.m23);
+            tmpVec.setLength2(dmg * character.getRadius() / 400);
+            character.getSpeed().set(tmpVec.x, tmpVec.y, tmpVec.z);
         }
         return super.damage(obj, dmg);
     }
@@ -106,7 +75,6 @@ public abstract class Bot extends GameObject {
 
         if (!isDead()) action(scene);
         else {
-            if(bloodwall==null && Main.blood && hasBlood) if(character.getTransform().m11 == 16384 || deathFall==0) spawnBlood(scene);
             if(deathFall == 1) drop(scene);
             else if(deathFall == 2) dropSide(scene);
         }
@@ -114,21 +82,6 @@ public abstract class Bot extends GameObject {
     }
 
     protected abstract void action(Scene scene);
-
-    protected void spawnBlood(Scene scene) {
-            ray.reset();
-            Matrix mat = this.getCharacter().getTransform();
-            ray.getStart().set(mat.m03, mat.m13 + 1, mat.m23);
-            ray.getDir().set(0, -10, 0);
-            ray.reset();
-            scene.getHouse().rayCast(getPart(), ray, false);
-
-            if (ray.isCollision()) {
-                bloodwall = createTrace(ray.getCollisionPoint(), ray.getTriangle());
-                bloodwall.setPart(ray.getNumRoom());
-                scene.getHouse().addObject(bloodwall);
-            }
-    }
 
     // Падение при 0 hp
 
@@ -308,38 +261,4 @@ public abstract class Bot extends GameObject {
         return (long) x * (long) x;
     }    
     
-    public Trace createTrace(Vector3D vector3f, RenderObject meshr) {
-        int minx = 0;
-        int miny = 0;
-        int minz = 0;
-        int maxx = 0;
-        int maxy = 0;
-        int maxz = 0;
-        int posx,posy,posz;
-        Vector3D v1 = new Vector3D(0, 0, 0);
-        Vector3D v2 = new Vector3D(0, 0, 0);
-        Vector3D v3 = new Vector3D(0, 0, 0);
-        Vector3D v4 = new Vector3D(0, 0, 0);
-        if (meshr instanceof Polygon4V) {
-            Polygon4V p4v = (Polygon4V) meshr;
-            posx = (p4v.a.x + p4v.b.x + p4v.c.x + p4v.d.x) / 4;
-            posy = (p4v.a.y + p4v.b.y + p4v.c.y + p4v.d.y) / 4;
-            posz = (p4v.a.z + p4v.b.z + p4v.c.z + p4v.d.z) / 4;
-            minx = Math.min(Math.min(Math.min(p4v.a.x, p4v.b.x), p4v.c.x), p4v.d.x) - posx;
-            miny = Math.min(Math.min(Math.min(p4v.a.y, p4v.b.y), p4v.c.y), p4v.d.y) - posy;
-            minz = Math.min(Math.min(Math.min(p4v.a.z, p4v.b.z), p4v.c.z), p4v.d.z) - posz;
-            maxx = Math.max(Math.max(Math.max(p4v.a.x, p4v.b.x), p4v.c.x), p4v.d.x) - posx;
-            maxy = Math.max(Math.max(Math.max(p4v.a.y, p4v.b.y), p4v.c.y), p4v.d.y) - posy;
-            maxz = Math.max(Math.max(Math.max(p4v.a.z, p4v.b.z), p4v.c.z), p4v.d.z) - posz;
-
-            v1.set(p4v.a.x - posx, p4v.a.y - posy, p4v.a.z - posz);
-            v2.set(p4v.b.x - posx, p4v.b.y - posy, p4v.b.z - posz);
-            v3.set(p4v.c.x - posx, p4v.c.y - posy, p4v.c.z - posz);
-            v4.set(p4v.d.x - posx, p4v.d.y - posy, p4v.d.z - posz);
-
-        }
-        return new Trace(vector3f.x, vector3f.y, vector3f.z, v1, v2, v3, v4, new Vector3D(Math.abs(minx) + Math.abs(maxx), Math.abs(miny) + Math.abs(maxy), Math.abs(minz) + Math.abs(maxz)));
-    }
-
-
 }

@@ -43,12 +43,10 @@ public final class Main extends MIDlet {
     private static Font font;
     public static IniFile gameText;
 
-    public static String Blood = "/blood.png";
-    public static float bloodscale, splinterscale;
     public static boolean fullScreenSight = false;
 
     private static String savename;
-    public static boolean corpses = false, hideHud = false, blood = false, frameskip = false, mipMapping = true;
+    public static boolean corpses = false, hideHud = false, frameskip = false, mipMapping = true;
     public static int displaySize = 80;
 
     public static int floorOffsetSZ = 0;
@@ -139,9 +137,6 @@ public final class Main extends MIDlet {
         savename = settings.getDef("SAVE_NAME", "ZOMBIE");
         DeveloperMenu.debugMode = settings.getInt("DEBUG", 0) == 1;
 
-        splinterscale = settings.getFloat("SPLINTER_SCALE", 1.0f);
-        bloodscale = settings.getFloat("BLOOD_SCALE", 1.0f);
-
         canSave = settings.getInt("CANSAVE", 1) == 1;
         saveOnQuit = settings.getInt("SAVESTATE", 0) == 1;
         canSelectLevel = settings.getInt("CANSELECTLEVEL", 1) == 1;
@@ -156,9 +151,6 @@ public final class Main extends MIDlet {
 
         Splinter.texture = Texture.createTexture(settings.getNoLang("SPLINTER_SPRITE", "/splinter.png"));
         Splinter.cache();
-
-        String bloodTexture = settings.getNoLang("BLOOD_SPRITE", "/blood.png");
-        if(bloodTexture != null) code.AI.misc.Blood.blood = Texture.createTexture(bloodTexture);
 
         tmp = settings.getNoLang("TEXT_BCK");
         if(tmp != null) {
@@ -213,7 +205,7 @@ public final class Main extends MIDlet {
                 pixelsQ = var6.readInt();
                 frameskip = var6.readBoolean();
                 corpses = var6.readBoolean();
-                blood = var6.readBoolean();
+                var6.readBoolean(); // бывший blood - вырезан, слот сохранен
                 mipMapping = var6.readBoolean();
                 DeveloperMenu.debugMode = var6.readBoolean();
                 lang = var6.readInt();
@@ -296,7 +288,6 @@ public final class Main extends MIDlet {
         fogQ = 2; //0-off 1 - lq 2 - hq
 
         corpses = false;
-        blood = false;
         mipMapping = true;
         lang = -1;
         mouseSpeed = 66;
@@ -409,10 +400,6 @@ public final class Main extends MIDlet {
         return mipMapping;
     }
 
-    public final boolean isBlood() {
-        return blood;
-    }
-
     public static final void setDisplaySize(int size) {
         if(size < 50) size = 50;
         if(size > 100) size = 100;
@@ -466,7 +453,7 @@ public final class Main extends MIDlet {
             dos.writeInt(pixelsQ);
             dos.writeBoolean(frameskip);
             dos.writeBoolean(corpses);
-            dos.writeBoolean(blood);
+            dos.writeBoolean(false); // бывший blood
             dos.writeBoolean(mipMapping);
             dos.writeBoolean(DeveloperMenu.debugMode);
             dos.writeInt(lang);

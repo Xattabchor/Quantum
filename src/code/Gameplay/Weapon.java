@@ -3,7 +3,6 @@ package code.Gameplay;
 import code.AI.Bot;
 import code.AI.Player;
 import code.AI.misc.Splinter;
-import code.AI.misc.Trace;
 import code.Collision.Ray;
 import code.Gameplay.Map.Character;
 import code.Gameplay.Map.House;
@@ -248,7 +247,6 @@ public final class Weapon {
     }
 
     public void renderSplinter(DirectX7 g3d) {
-        splinter.project(g3d);
         if (splinter.isShatters()) splinter.render(g3d, 1500);
     }
 
@@ -405,14 +403,6 @@ public final class Weapon {
                 Vector3D colPoint = ray.getCollisionPoint();
                 if (!fire && ray.getDistance() < distance) splinter.set(colPoint.x, colPoint.y, colPoint.z);
                 
-                if (fire && Main.blood && pobj instanceof Bot && damageValue>0) {
-                    if(((Bot)pobj).hasBlood) {
-                        Trace trace = createTrace(colPoint, ray.getTriangle());
-                        trace.setPart(ray.getNumRoom());
-                        house.addObject(trace);
-                    }
-                }
-                
                 if (DeveloperMenu.debugMode && (debugWeapon || DeveloperMenu.showShootCollision)) {
                     System.out.println("Shoot Collision: "+colPoint.x + "," + colPoint.y + "," + colPoint.z);
                 }
@@ -469,60 +459,5 @@ public final class Weapon {
     public final void addAmmo(int number) {
         magazine.addAmmo(number);
     }
-
-    public Trace createTrace(Vector3D vector3f, RenderObject meshr) {
-
-        int minx = 0;
-        int miny = 0;
-        int minz = 0;
-        int maxx = 0;
-        int maxy = 0;
-        int maxz = 0;
-        int posx;
-        int posy;
-        int posz;
-        Vector3D v1 = new Vector3D(0, 0, 0);
-        Vector3D v2 = new Vector3D(0, 0, 0);
-        Vector3D v3 = new Vector3D(0, 0, 0);
-        Vector3D v4 = new Vector3D(0, 0, 0);
-        if (meshr instanceof Polygon4V) {
-            Polygon4V p4v = (Polygon4V) meshr;
-            posx = (p4v.a.x + p4v.b.x + p4v.c.x + p4v.d.x) / 4;
-            posy = (p4v.a.y + p4v.b.y + p4v.c.y + p4v.d.y) / 4;
-            posz = (p4v.a.z + p4v.b.z + p4v.c.z + p4v.d.z) / 4;
-            minx = Math.min(Math.min(Math.min(p4v.a.x, p4v.b.x), p4v.c.x), p4v.d.x) - posx;
-            miny = Math.min(Math.min(Math.min(p4v.a.y, p4v.b.y), p4v.c.y), p4v.d.y) - posy;
-            minz = Math.min(Math.min(Math.min(p4v.a.z, p4v.b.z), p4v.c.z), p4v.d.z) - posz;
-            maxx = Math.max(Math.max(Math.max(p4v.a.x, p4v.b.x), p4v.c.x), p4v.d.x) - posx;
-            maxy = Math.max(Math.max(Math.max(p4v.a.y, p4v.b.y), p4v.c.y), p4v.d.y) - posy;
-            maxz = Math.max(Math.max(Math.max(p4v.a.z, p4v.b.z), p4v.c.z), p4v.d.z) - posz;
-
-            v1.set(p4v.a.x - posx, p4v.a.y - posy, p4v.a.z - posz);
-            v2.set(p4v.b.x - posx, p4v.b.y - posy, p4v.b.z - posz);
-            v3.set(p4v.c.x - posx, p4v.c.y - posy, p4v.c.z - posz);
-            v4.set(p4v.d.x - posx, p4v.d.y - posy, p4v.d.z - posz);
-
-        } else if (meshr instanceof Polygon3V) {
-            Polygon3V p3v = (Polygon3V) meshr;
-            posx = (p3v.a.x + p3v.b.x + p3v.c.x) / 3;
-            posy = (p3v.a.y + p3v.b.y + p3v.c.y) / 3;
-            posz = (p3v.a.z + p3v.b.z + p3v.c.z) / 3;
-            minx = Math.min(Math.min(p3v.a.x, p3v.b.x), p3v.c.x) - posx;
-            miny = Math.min(Math.min(p3v.a.y, p3v.b.y), p3v.c.y) - posy;
-            minz = Math.min(Math.min(p3v.a.z, p3v.b.z), p3v.c.z) - posz;
-            maxx = Math.max(Math.max(p3v.a.x, p3v.b.x), p3v.c.x) - posx;
-            maxy = Math.max(Math.max(p3v.a.y, p3v.b.y), p3v.c.y) - posy;
-            maxz = Math.max(Math.max(p3v.a.z, p3v.b.z), p3v.c.z) - posz;
-
-            v1.set(p3v.a.x - posx, p3v.a.y - posy, p3v.a.z - posz);
-            v2.set(p3v.b.x - posx, p3v.b.y - posy, p3v.b.z - posz);
-            v3.set(p3v.c.x - posx, p3v.c.y - posy, p3v.c.z - posz);
-            v4.set(p3v.c.x - posx, p3v.c.y - posy, p3v.c.z - posz);
-
-        }
-
-        return new Trace(vector3f.x, vector3f.y, vector3f.z, v1, v2, v3, v4, new Vector3D(Math.abs(minx) + Math.abs(maxx), Math.abs(miny) + Math.abs(maxy), Math.abs(minz) + Math.abs(maxz)));
-    }
-
 
 }

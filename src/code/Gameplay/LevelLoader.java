@@ -164,12 +164,7 @@ public class LevelLoader {
         Zombie.fallDeath = (byte)getInt("ZOMBIE_FALL_ON_DEATH", lvl, setting, 1);
         BigZombie.fallDeath = (byte)getInt("BIGZOMBIE_FALL_ON_DEATH", lvl, setting, 1);
         
-        Zombie.bloodHas = getBoolean("ZOMBIE_HAS_BLOOD", lvl, setting, true);
-        BigZombie.bloodHas = getBoolean("BIGZOMBIE_HAS_BLOOD", lvl, setting, true);
-
-        Main.Blood = getString("BLOOD_TEX", lvl, setting);
-        if(Main.Blood != null) Asset.getTexture(Main.Blood);
-
+        // ZOMBIE_HAS_BLOOD/BIGZOMBIE_HAS_BLOOD/BLOOD_TEX вырезаны
         GameScreen.bloom = getBoolean("BLOOM", lvl, setting, false);
         DirectX7.lightdiry = (short) getInt("LIGHT_Y", lvl, setting, 4096);
         DirectX7.lightdirx = (short) getInt("LIGHT_X", lvl, setting, -4096);
@@ -1210,8 +1205,7 @@ public class LevelLoader {
         t.maxEnemyDistance = getLong("MAXENEMYDISTANCE", obj, Main.settings, key, t.maxEnemyDistance);
         t.visiblityCheck = getInt("VISIBILITY_CHECK", obj, Main.settings, key, 0)==1;
         t.deathFall = (byte) getInt("FALL_ON_DEATH", obj, Main.settings, key, 1);
-        t.hasBlood = (byte) getInt("HAS_BLOOD", obj, Main.settings, key, 1) == 1;
-        
+        // HAS_BLOOD вырезан
         /*String observable = getString("OBSERVABLE", obj, Main.settings, key);
         if(observable!=null) t.observable = GameIni.cutOnInts(observable, ',',';');*/
         
