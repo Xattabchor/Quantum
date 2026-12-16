@@ -244,14 +244,13 @@ int yy=(int)((y*624L*frameTime)/2500);
   }
   
   public void paint(Graphics g,int xx) {
-      boolean light = lighting && System.currentTimeMillis()-lastLighting<135;
-      // дождь: цвет/размер из таблиц вместо mixColor+div на каждую частицу
+      // свечение дождя при молнии убрано: дождь всегда своим цветом
       for(int i=0;i<coords.length/2;i++) {
           if(info[i*2]==1) {
               int depth=info[i*2+1];
               if(depth<0) depth=0; if(depth>100) depth=100;
               int size = rainSizeTable[depth];
-              int col = light ? 0xffffff : rainColorTable[depth];
+              int col = rainColorTable[depth];
               g.setColor(col);
               int x=coords[i*2]>>8;
               int y=coords[i*2+1]>>8;
