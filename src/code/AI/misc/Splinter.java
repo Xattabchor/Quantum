@@ -57,16 +57,15 @@ public class Splinter {
         int h = g3d.height;
         int cx = sx;
         int cy = sy;
-        // оранжевая точка 6x6 с белым центром — хорошо видно на любой стене
-        for (int dy = -3; dy <= 2; dy++) {
+        // оранжевая точка 3x3 — минимальная заметная, в 4× дешевле 6x6
+        for (int dy = -1; dy <= 1; dy++) {
             int y = cy + dy;
             if (y < 0 || y >= h) continue;
             int base = y * w;
-            for (int dx = -3; dx <= 2; dx++) {
+            for (int dx = -1; dx <= 1; dx++) {
                 int x = cx + dx;
                 if (x < 0 || x >= w) continue;
-                boolean border = dx == -3 || dx == 2 || dy == -3 || dy == 2;
-                scr[base + x] = border ? 0xFF000000 : (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 ? 0xFFFFFFFF : 0xFFFF8C00);
+                scr[base + x] = 0xFFFF8C00;
             }
         }
     }
