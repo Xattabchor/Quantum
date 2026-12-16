@@ -1,0 +1,7 @@
+package java.lang;
+public class OutOfMemoryError extends Error {
+    public OutOfMemoryError() {}
+    public OutOfMemoryError(String message) { super(message); }
+    public OutOfMemoryError(String message, Throwable cause) { super(message, cause); }
+    public OutOfMemoryError(Throwable cause) { super(cause); }
+}
