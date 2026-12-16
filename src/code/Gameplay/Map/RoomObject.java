@@ -68,8 +68,6 @@ public abstract class RoomObject {
    public boolean near=true;
    public boolean activated=false;
    
-   //public SoundSource3D snd3d;
-   
    public abstract void render(DirectX7 g3d, int x1, int y1, int x2, int y2);
 
    public final int getPart() {

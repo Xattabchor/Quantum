@@ -1431,7 +1431,6 @@ public class LevelLoader {
             obj.sound = tmp;
             if (Main.isSounds && Main.sounds != 0) {
                 Asset.getSound(tmp);
-                //if(Main.audio3D) Audio3DEngine.create3DSoundSource(obj,tmp);
             }
         }
 

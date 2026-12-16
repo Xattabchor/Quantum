@@ -125,8 +125,6 @@ public final class Main extends MIDlet {
 
     private void init() {
         run = true;
-        //if(audio3D) Audio3DEngine.init();
-
         settings = GameIni.createGameIniFromResource("/setting.txt", true);
 
         // Профиль устройства (ARM9/FAST) читается раньше defaultSettings() и
