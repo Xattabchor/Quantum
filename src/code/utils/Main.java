@@ -1,6 +1,5 @@
 package code.utils;
 
-import code.Gameplay.Inventory.ItemsEngine;
 import code.AI.NPC;
 import code.AI.misc.Splinter;
 import code.Math.Matrix;
@@ -16,10 +15,8 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.InputStream;
 import code.Gameplay.GameScreen;
-import code.Gameplay.InventoryScreen;
 import code.Gameplay.Map.RoomObject;
 import code.Gameplay.Map.Scene;
-import code.Gameplay.Objects.ItemsBag;
 import code.Gameplay.Objects.NPCSpawner;
 import code.HUD.Base.GameKeyboard;
 import code.HUD.DeveloperMenu;
@@ -73,7 +70,7 @@ public final class Main extends MIDlet {
     public static boolean updateOnlyNear = false;
     public static boolean updateOnlyNearPhysics = false;
     public static GameIni settings;
-    public static boolean playerHasInventory;
+    public static final boolean playerHasInventory = false; // инвентарь вырезан
 
     public static boolean hidesight;
     public static int fogQ = 2; //0-off 1 - lq 2 - hq
@@ -182,9 +179,7 @@ public final class Main extends MIDlet {
         splash = GameIni.cutOnStrings(settings.getNoLang("SPLASH", "/splash.png"), ',', ';');
         levelCounter = settings.getInt("COUNT_LEVELS", 0) == 1;
 
-        playerHasInventory = settings.getInt("PLAYER_HAS_INVENTORY", 0) == 1;
-        InventoryScreen.proportionalInventory = settings.getInt("INVENTORY_PROPORTIONAL", 1) == 1;
-        ItemsEngine.init();
+        // PLAYER_HAS_INVENTORY / INVENTORY_PROPORTIONAL / ItemsEngine вырезаны
 
         try {
             if(RmsUtils.hasStore(savename)) {
@@ -598,7 +593,7 @@ public final class Main extends MIDlet {
                 dos.writeInt(0);
             }
 
-            if(playerHasInventory) player.items.writeSave(dos); //Save inventory
+            // инвентарь вырезан
 
             System.out.println("Game saved");
 
@@ -623,9 +618,7 @@ public final class Main extends MIDlet {
 
             boolean saveBots = scene.rmsBots != null;
             if(saveBots) saveBots = !scene.rmsBots.isEmpty();
-            Vector bags = scene.getItemBags(); //Save item bags
-
-            if(!saveBots && bags.isEmpty() && scene.rmsObjects.isEmpty()) return;
+            if(!saveBots && scene.rmsObjects.isEmpty()) return;
 
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             DataOutputStream dos = new DataOutputStream(baos);
@@ -648,12 +641,7 @@ public final class Main extends MIDlet {
                 dos.writeInt(0);
             }
 
-            dos.writeInt(bags.size()); //Item bags
-
-            for(int i = 0; i < bags.size(); i++) {
-                ItemsBag obj = (ItemsBag) bags.elementAt(i);
-                obj.writeSave(dos);
-            }
+            dos.writeInt(0); //Item bags вырезаны
 
             dos.writeInt(scene.rmsObjects.size()); //Save rms objects
 
@@ -755,7 +743,7 @@ public final class Main extends MIDlet {
                 }
 
                 if(version <= -2) {
-                    if(playerHasInventory) player.items.loadSave(dis);
+                    // инвентарь вырезан
                 }
 
                 dis.close();
@@ -789,11 +777,9 @@ public final class Main extends MIDlet {
                 }
 
                 int savedBags = dis.readInt();
-
-                for(int i = 0; i < savedBags; i++) {
-                    ItemsBag bag = new ItemsBag(new Vector3D(0, 0, 0));
-                    bag.loadSave(dis);
-                    scene.getHouse().addObject(bag);
+                for(int i=0;i<savedBags;i++) { // ItemsBag вырезан — пропускаем
+                    dis.readInt(); dis.readInt(); dis.readInt();
+                    int mi = dis.readInt(); for(int k=0;k<mi;k++){dis.readInt(); dis.readInt();}
                 }
 
                 int savedObjs = dis.readInt();

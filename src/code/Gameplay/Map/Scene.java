@@ -7,7 +7,6 @@ import code.AI.BigZombie;
 import code.Math.Matrix;
 import code.AI.Player;
 import code.Gameplay.GameScreen;
-import code.Gameplay.Objects.ItemsBag;
 import code.Gameplay.Objects.NPCSpawner;
 import code.Rendering.DirectX7;
 import code.Math.Vector3D;
@@ -623,20 +622,7 @@ if(dist<1600000000 && house.isNear(obj.getPart(),player.getPart())) obj.drawDebu
         return ways.getNext(start, finish);
     }
     
-    public Vector getItemBags() {
-        Vector items = new Vector();
-        
-        Vector objs = house.getObjects();
-        
-        for(int i=0;i<objs.size();i++) {
-            RoomObject obj = (RoomObject)objs.elementAt(i);
-            
-            if(obj instanceof ItemsBag) items.addElement((ItemsBag)obj);
-        }
-        
-        return items;
-    }
-    
+    // getItemBags вырезан — инвентарь удалён
     public Player findPlayer() {
         Vector objects = house.getObjects();
         
@@ -650,37 +636,10 @@ if(dist<1600000000 && house.isNear(obj.getPart(),player.getPart())) obj.drawDebu
     }
     
     
-    public void dropItem(String name, int count, Player player) {
-        dropItem(name, count, player.getPosX(), player.getPosY(), player.getPosZ(), player.getPart());
-    }
-    
-    public void dropItem(String name, int count, int x, int y, int z) {
-        dropItem(name, count, x, y, z, -1);
-    }
-    
-    public void dropItem(String name, int count, int x, int y, int z, int part) {
-        if(count <= 0) return;
-        
-        Vector objs = house.getObjects();
-        ItemsBag bag = null;
-        
-        for(int i=0;i<objs.size();i++) { //Search for nearest bag
-            RoomObject obj = (RoomObject)objs.elementAt(i);
-            int dist = (x-obj.getPosX())*(x-obj.getPosX()) + (y-obj.getPosY())*(y-obj.getPosY()) + (z-obj.getPosZ())*(z-obj.getPosZ());
-            if(dist>800*800) continue; //Skip bag if it too far
-            
-            if(obj instanceof ItemsBag) {
-                bag = (ItemsBag)obj; break;
-            }
-        }
-        
-        if(bag==null) {
-            bag = new ItemsBag(new Vector3D(x,y,z));
-            house.addObject(bag);
-        }
-        
-        bag.items.addItem(name, count);
-    }
+    // dropItem вырезан — инвентарь удалён
+    public void dropItem(String name, int count, Player player) {}
+    public void dropItem(String name, int count, int x, int y, int z) {}
+    public void dropItem(String name, int count, int x, int y, int z, int part) {}
 
     public void runScript(Object[] obj) {
         scriptsToExec.addElement(obj);

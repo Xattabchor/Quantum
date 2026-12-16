@@ -2,7 +2,6 @@ package code.AI;
 
 import code.Gameplay.Arsenal;
 import code.Gameplay.GameScreen;
-import code.Gameplay.Inventory.ItemList;
 import code.Gameplay.Map.House;
 import code.Gameplay.Map.RoomObject;
 import code.Gameplay.Map.Scene;
@@ -43,7 +42,7 @@ public final class Player extends GameObject {
     private int lastY = 0;
     public float rotateX = 0.0f, rotateY = 0.0f;
     
-    public ItemList items;
+    // инвентарь вырезан — поле items удалено
     
     int walkFrame, attackFrame;
     
@@ -81,7 +80,7 @@ public final class Player extends GameObject {
             if (arsenal.current != -1) arsenal.currentWeapon().createSprite(wG3D, hG3D);
         }
         
-        items = new ItemList();
+        // items вырезан
         character.fly = (DeveloperMenu.fly > 0);
         walkFrame = 0;
         attackFrame = Integer.MAX_VALUE;

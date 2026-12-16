@@ -14,7 +14,6 @@ import code.Gameplay.Objects.SpriteObject;
 import code.AI.NPC;
 import code.Gameplay.Arsenal;
 import code.Gameplay.Objects.GameObject;
-import code.Gameplay.Inventory.ItemsEngine;
 import code.HUD.Base.TextView;
 import code.utils.GameIni;
 import code.utils.Main;
@@ -407,31 +406,17 @@ public abstract class RoomObject {
             obj2.damage(-i);
             }
             } else if(obj instanceof Player && hcCommand.indexOf("GIVE(")==0) {
-                String vars[]=StringTools.cutOnStrings(command.substring(5,command.length()-1),',');
-                int count = 1;
-                if(vars.length>=2) count = readVar(vars[1],player,house,gs,th);
-                player.items.addItem(vars[0], count);
-                
-                String pckScript = ItemsEngine.items[ItemsEngine.getItemId(vars[0])].get("ON_GIVE");
-                if(pckScript!=null) gs.runScript(StringTools.cutOnStrings(pckScript, ';'));
-                
+                // инвентарь вырезан — GIVE игнорируется
                 return 1;
             } else if(obj instanceof Player && hcCommand.indexOf("TAKE(")==0) {
-                String vars[]=StringTools.cutOnStrings(command.substring(5,command.length()-1),',');
-                int count = 1;
-                if(vars.length>=2) count = readVar(vars[1],player,house,gs,th);
-                player.items.removeItem(vars[0], count);
-                
-                
-               String rmsScript = ItemsEngine.items[ItemsEngine.getItemId(vars[0])].get("ON_TAKE");
-               if(rmsScript!=null) gs.runScript(StringTools.cutOnStrings(rmsScript, ';'));
-        
+                // инвентарь вырезан — TAKE игнорируется
                 return 1;
             } else if(hcCommand.equals("FLASHLIGHT")) {
                 if(!set) return 0;
                 // фонарик вырезан
             } else if(obj instanceof Player && hcCommand.indexOf("ITEM_COUNT_")==0) {
-                return player.items.itemsCount(command.substring(11,command.length()));
+                // инвентарь вырезан — всегда 0
+                return 0;
             } else if(hcCommand.equals("ACTIVABLE")) {
                 if(!set) return (obj.activable?!inverse:inverse)?1:0;
                 if(!toggle) obj.activable=!inverse;

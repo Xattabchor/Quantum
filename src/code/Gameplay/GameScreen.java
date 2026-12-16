@@ -646,9 +646,8 @@ public final class GameScreen extends MyCanvas {
         }
 
         if(GameKeyboard.isInventoryKey(key) && !player.isDead()) {
-            if(Main.playerHasInventory) {
-                openInventory();
-            } else if(shopItems != null) {
+            // инвентарь вырезан — сразу шоп если есть
+            if(shopItems != null) {
                 openShop(shopItems, null, null);
             }
         }
@@ -912,12 +911,7 @@ public final class GameScreen extends MyCanvas {
         Main.setCurrent(new Shop(main, this, player, items, files, prices));
     }
 
-    public final void openInventory() {
-        QFPS.miniReset();
-        stop();
-        run = false;
-        Main.setCurrent(new InventoryScreen(main, this, player));
-    }
+    // openInventory вырезан — инвентарь удалён, шоп оставлен
 
     public void loadLevel(int lvl, Vector3D stp, boolean stopMus, boolean changePos, boolean showLoad) {
         if(player == null) return;
