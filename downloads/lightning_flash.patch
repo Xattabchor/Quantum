@@ -11,28 +11,26 @@
     public static byte standartDrawmode = 0;
 --- a/src/code/Rendering/RenderObject.java
 +++ b/src/code/Rendering/RenderObject.java
-@@ -80,6 +80,12 @@
+@@ -80,6 +80,11 @@
             else if(fa > 0xFF) return 0xff;
         }
         
 +
 +       int fl = DirectX7.flashIntensity;
 +       if(fl > 0) {
-+           int an = ny; if(an < 0) an = -an;
-+           fa += (fl * (2048 + (an >> 1))) >> 12;
++           fa += (fl * (2048 - (ny >> 2))) >> 12;
 +       }
         int la2 = ((la * lita ) >>8 ) + fa;
         if(la2 > 255) return 255;
         return la2;
-@@ -108,6 +114,12 @@
+@@ -108,6 +113,11 @@
             else if(fa > 0xFF) fa = 0xff;
         }
         
 +
 +       int fl = DirectX7.flashIntensity;
 +       if(fl > 0) {
-+           int an = ny; if(an < 0) an = -an;
-+           fa += (fl * (2048 + (an >> 1))) >> 12;
++           fa += (fl * (2048 - (ny >> 2))) >> 12;
 +       }
         int[] out=new int[3];
         out[0] = (la * lita) / 255 + fa;

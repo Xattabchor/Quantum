@@ -83,8 +83,7 @@ public abstract class RenderObject {
 
        int fl = DirectX7.flashIntensity;
        if(fl > 0) {
-           int an = ny; if(an < 0) an = -an;
-           fa += (fl * (2048 + (an >> 1))) >> 12;
+           fa += (fl * (2048 - (ny >> 2))) >> 12;
        }
        int la2 = ((la * lita ) >>8 ) + fa;
        if(la2 > 255) return 255;
@@ -117,8 +116,7 @@ public abstract class RenderObject {
 
        int fl = DirectX7.flashIntensity;
        if(fl > 0) {
-           int an = ny; if(an < 0) an = -an;
-           fa += (fl * (2048 + (an >> 1))) >> 12;
+           fa += (fl * (2048 - (ny >> 2))) >> 12;
        }
        int[] out=new int[3];
        out[0] = (la * lita) / 255 + fa;
