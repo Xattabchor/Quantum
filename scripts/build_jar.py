@@ -37,6 +37,7 @@ MASTER_SHA = '214a3fc'
 PATCHES = [
     os.path.join(ROOT, 'downloads', 'dmode14_softrender.patch'),
     os.path.join(ROOT, 'downloads', 'blink_light.patch'),
+    os.path.join(ROOT, 'downloads', 'lightning_flash.patch'),
 ]
 
 

@@ -1,0 +1,53 @@
+--- a/src/code/Rendering/DirectX7.java
++++ b/src/code/Rendering/DirectX7.java
+@@ -16,6 +16,8 @@
+    public int fovX, fovY;
+    
+    public static int fDist = 1;
++   /** Sky lightning flash, 0..255. Set per frame by GameScreen. */
++   public static int flashIntensity = 0;
+    public static int drDist = 30000000;
+    public static int waterDistance = 10000;
+    public static byte standartDrawmode = 0;
+--- a/src/code/Rendering/RenderObject.java
++++ b/src/code/Rendering/RenderObject.java
+@@ -80,6 +80,12 @@
+            else if(fa > 0xFF) return 0xff;
+        }
+        
++
++       int fl = DirectX7.flashIntensity;
++       if(fl > 0) {
++           int an = ny; if(an < 0) an = -an;
++           fa += (fl * (2048 + (an >> 1))) >> 12;
++       }
+        int la2 = ((la * lita ) >>8 ) + fa;
+        if(la2 > 255) return 255;
+        return la2;
+@@ -108,6 +114,12 @@
+            else if(fa > 0xFF) fa = 0xff;
+        }
+        
++
++       int fl = DirectX7.flashIntensity;
++       if(fl > 0) {
++           int an = ny; if(an < 0) an = -an;
++           fa += (fl * (2048 + (an >> 1))) >> 12;
++       }
+        int[] out=new int[3];
+        out[0] = (la * lita) / 255 + fa;
+        if (out[0] > 255) out[0]=255;
+--- a/src/code/Gameplay/GameScreen.java
++++ b/src/code/Gameplay/GameScreen.java
+@@ -403,6 +403,11 @@
+ 
+             boolean lighting = false;
+             if(wg != null && wg.lighting) lighting = (System.currentTimeMillis() - wg.lastLighting) < 135;
++            code.Rendering.DirectX7.flashIntensity = 0;
++            if(lighting && !player.character.underRoof && wg != null) {
++                long flt = System.currentTimeMillis() - wg.lastLighting;
++                code.Rendering.DirectX7.flashIntensity = (int) ((135 - flt) * 255 / 135);
++            }
+ 
+             Skybox sky = scene.getHouse().getSkybox();
+             if(sky != null) {
