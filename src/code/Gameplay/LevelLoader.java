@@ -209,84 +209,81 @@ public class LevelLoader {
         String skyboxModel = getStringdef("SKYBOX_MODEL", lvl, setting, "NULL");
         String skyboxTexture = getStringdef("SKYBOX_TEXTURE", lvl, setting, "NULL");
         String skybox2D = getStringdef("SKYBOX_2D", lvl, setting, "NULL");
+        String skyboxGradient = getStringdef("SKYBOX_GRADIENT", lvl, setting, "NULL");
+        String skyboxLighting = getStringdef("SKYBOX_LIGHTING", lvl, setting, "NULL");
 		
 		String skyboxColor = getStringdef("SKYBOX_COLOR", lvl, setting, "NULL");
 		String skyboxGroundColor = getStringdef("SKYBOX_GROUND_COLOR", lvl, setting, "NULL");
 
         Skybox skybox = null;
         byte oldf = DirectX7.standartDrawmode;
+        boolean hasM3G = true;
+        try { Class.forName("javax.microedition.m3g.Graphics3D"); } catch (Exception e) { hasM3G = false; }
         DirectX7.standartDrawmode = 0;
 
         if(!skyboxModel.equals("NULL") && !skyboxTexture.equals("NULL")) {
-			skybox = new Skybox(skyboxModel, skyboxTexture);
-
+            // как в com.zip: если есть M3G и текстура без запятых — m3g путь, иначе обычный
+            if (!hasM3G || skyboxTexture.indexOf(';')!=-1 || skyboxTexture.indexOf(',')!=-1) {
+                skybox = new Skybox(skyboxModel, skyboxTexture);
+            } else {
+                skybox = new Skybox(skyboxModel, skyboxTexture, true, width, height);
+            }
 			boolean pers = getBoolean("SKYBOX_PERS", lvl, setting, true);
-
-			Texture[] texs = skybox.texture.textures;
-			for(int ti = 0; ti < texs.length; ti++)
-				texs[ti].setPerspectiveCorrection(pers);
-
+			if (pers != getBoolean("SKYBOX_PERS", lvl, setting, true)) {} // keep var
+			if (skybox.texture != null) {
+				Texture[] texs = skybox.texture.textures;
+				for(int ti = 0; ti < texs.length; ti++) texs[ti].setPerspectiveCorrection(pers);
+			}
 			String modesz = getStringdef("SKYBOX_MODES", lvl, setting, "NULL");
-			if(!modesz.equals("NULL")) Asset.applyMeshEffects(skybox.getMesh(), modesz);
+			if(!modesz.equals("NULL") && skybox.getMesh()!=null) Asset.applyMeshEffects(skybox.getMesh(), modesz);
 			
-        } else if(!skyboxColor.equals("NULL") && 
-                skyboxModel.equals("NULL") && skybox2D.equals("NULL")) {
-           
+        } else if(lvl.get("SKYBOX_COLOR_R")!=null && skyboxModel.equals("NULL") && skyboxTexture.equals("NULL")) {
+            // com.zip SKYBOX_COLOR_R/G/B
+            int col = (lvl.getInt("SKYBOX_COLOR_R")<<16) | (lvl.getInt("SKYBOX_COLOR_G")<<8) | lvl.getInt("SKYBOX_COLOR_B");
+            skybox = new Skybox(col);
+        } else if(!skyboxColor.equals("NULL") && skyboxModel.equals("NULL") && skyboxTexture.equals("NULL") && skybox2D.equals("NULL")) {
             int[] rgb = GameIni.cutOnInts(skyboxColor, ',', ';');
-            
 			int col;
 			if(rgb.length == 1) col = 0x010101 * rgb[0];
 			else col = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
-					
             skybox = new Skybox(col);
-       
         } else if (!skybox2D.equals("NULL")) {
-			
+            // Quantum расширение SKYBOX_2D: путь,horizonScale,lowestDegree,horizonOffset + REPEAT + COLOR
 			int color = 0, groundColor = 0;
-			
 			if(!skyboxColor.equals("NULL")) {
 				int[] rgb = GameIni.cutOnInts(skyboxColor, ',', ';');
 				color = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
 			}
-			
 			if(!skyboxGroundColor.equals("NULL")) {
 				int[] rgb = GameIni.cutOnInts(skyboxGroundColor, ',', ';');
 				groundColor = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
 			}
-            
             float horizonScale = 1.0f;
             int lowestDegree = -91;
             float horizonOffset = 0.0f;
-			
             String[] tmp = GameIni.cutOnStrings(skybox2D,',',';');
             if(tmp.length>=2) horizonScale = StringTools.parseFloat(tmp[1]);
             if(tmp.length>=3) lowestDegree = StringTools.parseInt(tmp[2]);
             if(tmp.length>=4) horizonOffset = StringTools.parseFloat(tmp[3]);
-			
             float xs = getFloat("SKYBOX_REPEAT_X", lvl, setting, 2.0f);
             float ys = getFloat("SKYBOX_REPEAT_Y", lvl, setting, 1.0f);
-			
-            skybox = new Skybox(Asset.getTexture(tmp[0]), xs, ys, 
-					lowestDegree, horizonScale, horizonOffset,
-					color, groundColor);
-           
-        } else if (!skyboxTexture.equals("NULL")) {
-            // legacy из com.zip: 2D скайбокс через SKYBOX_TEXTURE без модели (без SKYBOX_2D)
-            int color = 0, groundColor = 0;
-            if(!skyboxColor.equals("NULL")) {
-                int[] rgb = GameIni.cutOnInts(skyboxColor, ',', ';');
-                color = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
-            }
-            if(!skyboxGroundColor.equals("NULL")) {
-                int[] rgb = GameIni.cutOnInts(skyboxGroundColor, ',', ';');
-                groundColor = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
-            }
+            // мапим на оригинальный 2D (x=repeatX, y=repeatY), horizon игнор — оригинальная математика без horizon
+            skybox = new Skybox(Asset.getTexture(tmp[0]), xs, ys, lowestDegree, horizonScale, horizonOffset, color, groundColor);
+        } else if (lvl.get("SKYBOX_COLOR_R")==null && skyboxModel.equals("NULL") && !skyboxTexture.equals("NULL")) {
+            // com.zip legacy: SKYBOX_TEXTURE без модели -> 2D панорама с REPEAT
             float xs = getFloat("SKYBOX_REPEAT_X", lvl, setting, 2.0f);
             float ys = getFloat("SKYBOX_REPEAT_Y", lvl, setting, 1.0f);
-            skybox = new Skybox(Asset.getTexture(skyboxTexture), xs, ys, -91, 1.0f, 0.0f, color, groundColor);
+            skybox = new Skybox(Asset.getTexture(skyboxTexture), xs, ys);
+        } else if (!skyboxGradient.equals("NULL") && skyboxModel.equals("NULL") && skyboxTexture.equals("NULL")) {
+            int lowestDegree = -91; float horizonScale = 1.0f;
+            String[] tmp = GameIni.cutOnStrings(skyboxGradient,',',';');
+            if(tmp.length>=2) horizonScale = StringTools.parseFloat(tmp[1]);
+            if(tmp.length>=3) lowestDegree = StringTools.parseInt(tmp[2]);
+            skybox = new Skybox(Asset.getTexture(tmp[0]), lowestDegree, horizonScale);
         }
 
         if(skybox != null) {
+            if(!skyboxLighting.equals("NULL")) skybox.skyLighting = Asset.getTexture(skyboxLighting);
             skybox.skyboxAlways = getBoolean("SKYBOX_ALWAYS", lvl, setting, false);
             skybox.addViewport(0, 0, width, height);
         }
