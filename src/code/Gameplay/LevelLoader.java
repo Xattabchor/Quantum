@@ -209,7 +209,6 @@ public class LevelLoader {
         String skyboxModel = getStringdef("SKYBOX_MODEL", lvl, setting, "NULL");
         String skyboxTexture = getStringdef("SKYBOX_TEXTURE", lvl, setting, "NULL");
         String skybox2D = getStringdef("SKYBOX_2D", lvl, setting, "NULL");
-        String skyboxGradient = getStringdef("SKYBOX_GRADIENT", lvl, setting, "NULL");
         String skyboxLighting = getStringdef("SKYBOX_LIGHTING", lvl, setting, "NULL");
 		
 		String skyboxColor = getStringdef("SKYBOX_COLOR", lvl, setting, "NULL");
@@ -271,19 +270,6 @@ public class LevelLoader {
             skybox = new Skybox(Asset.getTexture(tmp[0]), xs, ys, 
 					lowestDegree, horizonScale, horizonOffset,
 					color, groundColor);
-           
-        } else if (!skyboxGradient.equals("NULL")) {
-            
-            float horizonScale = 1.0f;
-            int lowestDegree = -91;
-            float horizonOffset = 0.0f;
-			
-            String[] tmp = GameIni.cutOnStrings(skyboxGradient,',',';');
-            if(tmp.length>=2) horizonScale = StringTools.parseFloat(tmp[1]);
-            if(tmp.length>=3) lowestDegree = StringTools.parseInt(tmp[2]);
-            if(tmp.length>=4) horizonOffset = StringTools.parseFloat(tmp[3]);
-                
-            skybox = new Skybox(Asset.getTexture(tmp[0]), lowestDegree, horizonScale, horizonOffset);
            
         } else if (!skyboxTexture.equals("NULL")) {
             // legacy из com.zip: 2D скайбокс через SKYBOX_TEXTURE без модели (без SKYBOX_2D)

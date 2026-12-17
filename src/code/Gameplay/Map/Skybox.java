@@ -61,17 +61,7 @@ public class Skybox {
         color = colors;
     }
 
-    public Skybox(Texture colors, int lowestDegree, float horizonScale, float horizonOffset) {
-        resetViewport = false;
-        skyboxAlways = false;
-        mode = 3;
-        tex = colors;
-		
-        this.lowestDegree = lowestDegree;
-        this.horizonScale = horizonScale;
-		this.horizonOffset = horizonOffset;
-    }
-
+    // SKYBOX_GRADIENT вырезан — остался только COLOR/2D/3D
     public Skybox(Texture colors, 
 			float repeatX, float repeatY,
 			int lowestDegree, 
@@ -133,7 +123,6 @@ public class Skybox {
 
 		if(lighting) {
 			if(skyLighting == null) g3d.clearDisplay(0xe5e5e5);
-			else if(mode == 3) renderGradient(g3d, skyLighting, lowestDegree, horizonScale, horizonOffset);
 			else renderGradient(g3d, skyLighting, -91, 1, 0);
 
 			if(lighting) drawLighting(g3d);
@@ -153,10 +142,6 @@ public class Skybox {
 			
 		} else if(mode == 2) {
 			render2DSkybox(g3d);
-
-		} else if(mode == 3) {
-			renderGradient(g3d, tex, lowestDegree, horizonScale, horizonOffset);
-			
 		}
     }
     
