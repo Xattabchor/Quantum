@@ -285,6 +285,20 @@ public class LevelLoader {
                 
             skybox = new Skybox(Asset.getTexture(tmp[0]), lowestDegree, horizonScale, horizonOffset);
            
+        } else if (!skyboxTexture.equals("NULL")) {
+            // legacy из com.zip: 2D скайбокс через SKYBOX_TEXTURE без модели (без SKYBOX_2D)
+            int color = 0, groundColor = 0;
+            if(!skyboxColor.equals("NULL")) {
+                int[] rgb = GameIni.cutOnInts(skyboxColor, ',', ';');
+                color = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+            }
+            if(!skyboxGroundColor.equals("NULL")) {
+                int[] rgb = GameIni.cutOnInts(skyboxGroundColor, ',', ';');
+                groundColor = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+            }
+            float xs = getFloat("SKYBOX_REPEAT_X", lvl, setting, 2.0f);
+            float ys = getFloat("SKYBOX_REPEAT_Y", lvl, setting, 1.0f);
+            skybox = new Skybox(Asset.getTexture(skyboxTexture), xs, ys, -91, 1.0f, 0.0f, color, groundColor);
         }
 
         if(skybox != null) {
