@@ -388,14 +388,13 @@ public class LevelLoader {
             // Снег вырезан: WEATHER_TYPE=SNOW в level.ini игнорируется
             // (уровень остаётся без частиц), RAIN работает как раньше.
             boolean isRain = weatherType.equals("RAIN");
-            int rainNear = 0xaabbdd; // Rain один цвет (раньше near/far)
-            String userClrs = getString("WEATHER_COLOR_NEAR", lvl, setting);
-            if(userClrs==null) userClrs = getString("WEATHER_COLOR", lvl, setting);
+            int rainNear = 0xaabbdd; // Rain один цвет
+            String userClrs = getString("WEATHER_COLOR", lvl, setting);
             if(userClrs!=null && isRain) {
                 int[] tmp2 = GameIni.cutOnInts(userClrs, ',', ';');
                 rainNear = (tmp2[0]<<16) | (tmp2[1]<<8) | tmp2[2];
             }
-            int rainFar = rainNear; // один цвет для линий, FAR игнорируется
+            int rainFar = rainNear; // один цвет
             
             
             int[] lightingTimes = null;
