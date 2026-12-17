@@ -1,6 +1,5 @@
 package code.Gameplay;
 
-import code.Gameplay.Objects.Image2D;
 import code.Gameplay.Objects.LVLChange;
 import code.Gameplay.Objects.KeyObject;
 import code.Gameplay.Objects.ShopObject;
@@ -25,7 +24,6 @@ import code.utils.WeatherGenerator;
 import code.utils.Asset;
 import code.utils.DeviceProfile;
 import code.utils.Main;
-import code.utils.ImageResize;
 import code.Rendering.MultyTexture;
 import code.Rendering.DirectX7;
 import code.Rendering.Meshes.Mesh;
@@ -37,7 +35,6 @@ import code.Math.Vector3D;
 import code.utils.GameIni;
 import code.utils.StringTools;
 import java.util.Vector;
-import javax.microedition.lcdui.Image;
 
 /**
  *
@@ -1034,53 +1031,7 @@ public class LevelLoader {
                     scene.getHouse().addObject((RoomObject) mobj);
 
                 }
-            } else if (objectType.indexOf("IMAGE2D") > -1) {
-
-                String[] poses = StringTools.cutOnStrings(obj.get("POS"), ';');
-                for (int count = 0; count < poses.length; count++) {
-                    int[] ps = StringTools.cutOnInts(poses[count], ',');
-                    Image img = null;
-                    try {
-                        String tmp = getString("IMAGE", obj, Main.settings, key, "NULL");
-                        if (!tmp.equals("NULL")) {
-                            String scaleType = getString("RESIZE", obj, Main.settings, key, "PROPORTIONAL3D");
-                            img = Image.createImage(tmp);
-                            float scalex = getFloat("SCALE_X", obj, Main.settings, key, 1.0f);
-                            float scaley = getFloat("SCALE_Y", obj, Main.settings, key, 1.0f);
-
-
-                            if (scaleType.equalsIgnoreCase("PROPORTIONAL3D")) {
-                                img = ImageResize.bilinearScaleImage(img,
-                                        (float) (scene.g3d.getTargetHeight() * scalex / img.getHeight()),
-                                        (float) (scene.g3d.getTargetHeight() * scaley / img.getHeight()));
-                            } else if (scaleType.equalsIgnoreCase("FULL3DSCREEN")) {
-                                img = ImageResize.bilinearScaleImage(img,
-                                        (float) (scene.g3d.getTargetWidth() * scalex / img.getWidth()),
-                                        (float) (scene.g3d.getTargetHeight() * scaley / img.getHeight()));
-                            } else if (scaleType.equalsIgnoreCase("PROPORTIONAL")) {
-                                img = ImageResize.bilinearScaleImage(img,
-                                        (float) (scene.g3d.getTargetHeight() * scalex / img.getHeight()),
-                                        (float) (scene.g3d.getTargetHeight() * 100 / Main.displaySize * scaley / img.getHeight()));
-                            } else if (scaleType.equalsIgnoreCase("FULLSCREEN")) {
-                                img = ImageResize.bilinearResizeImage(img,
-                                        scene.g3d.getTargetWidth(), scene.g3d.getTargetHeight() * 100 / Main.displaySize);
-                            } else if (scaleType.equalsIgnoreCase("ORIGINALSIZE")) {
-                                img = ImageResize.bilinearScaleImage(img, scaley, scaley);
-                            }
-
-                        }
-                    } catch (Exception exp) {
-                    }
-                    long timeout = getLong("TIMEOUT", obj, Main.settings, key, 1000l);
-
-                    Image2D mobj = new Image2D(new Vector3D(ps[0], ps[1], ps[2]), img, timeout);
-
-                    loadRM(obj, (RoomObject) mobj, lvl, key);
-                    lastAddedObject = mobj;
-                    scene.getHouse().addObject((RoomObject) mobj);
-
-                }
-            }
+            } // IMAGE2D вырезан — оверлеи картинок пропускаются
             
             if(lastAddedObject!=null && lastAddedObject.destroyOnUse && lastAddedObject.reloadDestroy && lastAddedObject.name==null) {
                 scene.rmsObjects.addElement(lastAddedObject);
