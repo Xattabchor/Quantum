@@ -209,7 +209,6 @@ public class LevelLoader {
         String skyboxModel = getStringdef("SKYBOX_MODEL", lvl, setting, "NULL");
         String skyboxTexture = getStringdef("SKYBOX_TEXTURE", lvl, setting, "NULL");
         String skybox2D = getStringdef("SKYBOX_2D", lvl, setting, "NULL");
-        String skyboxLighting = getStringdef("SKYBOX_LIGHTING", lvl, setting, "NULL");
 		
 		String skyboxColor = getStringdef("SKYBOX_COLOR", lvl, setting, "NULL");
 		String skyboxGroundColor = getStringdef("SKYBOX_GROUND_COLOR", lvl, setting, "NULL");
@@ -288,7 +287,6 @@ public class LevelLoader {
         }
 
         if(skybox != null) {
-            if(!skyboxLighting.equals("NULL")) skybox.skyLighting = Asset.getTexture(skyboxLighting);
             skybox.skyboxAlways = getBoolean("SKYBOX_ALWAYS", lvl, setting, false);
             skybox.addViewport(0, 0, width, height);
         }

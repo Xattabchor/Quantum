@@ -35,7 +35,7 @@ public class Skybox {
     public boolean skyboxAlways = false;
     public boolean draw = true;
 	
-    public Texture skyLighting;
+    // skyLighting вырезан — молния плоская 0xe5e5e5 без градиента/текстуры
     public boolean lighting = false;
     public long lastLighting = -1;
     
@@ -122,10 +122,8 @@ public class Skybox {
 		}
 
 		if(lighting) {
-			if(skyLighting == null) g3d.clearDisplay(0xe5e5e5);
-			else renderGradient(g3d, skyLighting, -91, 1, 0);
-
-			if(lighting) drawLighting(g3d);
+			g3d.clearDisplay(0xe5e5e5);
+			drawLighting(g3d);
 			lighting = false;
 			
 		} else if(mode == 0) {
@@ -145,124 +143,6 @@ public class Skybox {
 		}
     }
     
-    void renderGradient(DirectX7 g3d, Texture texs, 
-			int lowestDegree, float horizonScale, float horizonOffset) {
-        if (x2 - x1 == 0 || y2 - y1 == 0) return;
-            
-        int horizonY = (int) (g3d.height/2 + rotateX*g3d.height/g3d.fovY);
-        horizonY = (horizonY-g3d.centreY) *g3d.distY /(11 + g3d.distY) + g3d.centreY;
-		horizonY -= horizonOffset * g3d.height / g3d.fovY;
-            
-        int ySize = (int) (float) (90*horizonScale*g3d.height/g3d.fovY);
-        
-        int rx1 = y1*g3d.width;
-        int yy2 = y2;
-        
-        if(lowestDegree!=-91) {
-            int horCrop = (int) (g3d.height/2 - lowestDegree*g3d.height/g3d.fovY  + rotateX*g3d.height/g3d.fovY);
-            horCrop = (horCrop-g3d.centreY) *g3d.distY / (11 + g3d.distY) + g3d.centreY;
-            if(y2>horCrop) y2=horCrop;
-        }
-        
-        int rx2 = y2*g3d.width;
-        
-        final int rgb[] = g3d.display;
-        final int tex[] = texs.rImg.img;
-        int step = ySize / texs.rImg.h;
-        if(step==0) step=1;
-
-        int yp,yp2,col,mix;
-        
-        int gradientBegin = horizonY - ySize;
-        if(gradientBegin>=g3d.height) return;
-        
-        if(gradientBegin > 0 && gradientBegin<y2) {
-            int rx3 = gradientBegin * g3d.width;
-            col =   (
-                    (  ( (tex[0]&0xFF00FF)*255)  &0xFF00FF00  )| 
-                    (  ( (tex[0]&0x00FF00)*255)  &0x00FF0000  )   
-                    ) >>>8;
-            
-            while( rx3 - rx1 >= 6 ) {
-                rgb[rx1]=rgb[rx1+1]=rgb[rx1+2]=rgb[rx1+3]=rgb[rx1+4]=rgb[rx1+5]=col;
-                rx1+=6;
-            }
-            
-            while( rx1 < rx3 ) {
-                rgb[rx1]=col;
-                rx1++;
-            }
-        }
-        
-        gradientBegin = horizonY + ySize;
-        
-        if(gradientBegin > 0 && gradientBegin<y2) {
-            rx2 = gradientBegin * g3d.width;
-        }
-        
-        while (rx1 < rx2) {
-            int yy = rx1/g3d.width;
-            
-            int mix2 = (yy-horizonY);
-            if(mix2<0) mix2=-mix2;
-            yp = texs.rImg.h - mix2/step;
-            yp2 = yp-1;
-            
-            if(yp>=texs.rImg.h) yp=texs.rImg.h-1;
-            if(yp2>=texs.rImg.h) yp2=yp;
-            if(yp<0) yp=0;
-            if(yp2<0) yp2=0;
-            
-            mix2 = (mix2%step)*255/step;
-            
-            col = tex[yp];
-            int col2 = tex[yp2];
-
-            col =   (
-                    (  ( (col&0xFF00FF)*(mix = 255-mix2) + (col2&0xFF00FF)*mix2)  &0xFF00FF00  )| 
-                    (  ( (col&0x00FF00)*mix + (col2&0x00FF00)*mix2)  &0x00FF0000  )   
-                    ) >>>8;
-            
-            int rx3 = rx1+g3d.width;
-            
-            
-            while( rx3 - rx1 >= 6 ) {
-                rgb[rx1]=col;
-                rgb[rx1+1]=col;
-                rgb[rx1+2]=col;
-                rgb[rx1+3]=col;
-                rgb[rx1+4]=col;
-                rgb[rx1+5]=col;
-                rx1+=6;
-            }
-            
-            while( rx1 < rx3 ) {
-                rgb[rx1]=col;
-                rx1++;
-            }
-            
-        }
-        
-        if(gradientBegin > 0 && gradientBegin<y2) {
-            rx2 = y2*g3d.width;
-            col =   (
-                    (  ( (tex[0]&0xFF00FF)*255)  &0xFF00FF00  )| 
-                    (  ( (tex[0]&0x00FF00)*255)  &0x00FF0000  )   
-                    ) >>>8;
-            
-            while( rx2 - rx1 >= 6 ) {
-                rgb[rx1]=rgb[rx1+1]=rgb[rx1+2]=rgb[rx1+3]=rgb[rx1+4]=rgb[rx1+5]=col;
-                rx1+=6;
-            }
-            
-            while( rx1 < rx2 ) {
-                rgb[rx1]=col;
-                rx1++;
-            }
-        }
-
-    }
-
     void render2DSkybox(DirectX7 g3d) {
 		if(x2 - x1 == 0 || y2 - y1 == 0) return;
 			
