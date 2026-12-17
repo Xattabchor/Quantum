@@ -105,6 +105,10 @@ case 14:{
     paint_glass_tex(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
     break;
 }
+case 15:{
+    paint_mul(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
 case 8:{
     paintFill(g3d,a,b,c,texture,au,av);
     break;
@@ -2584,6 +2588,165 @@ static final void paint_glass(DirectX7 g3d, Texture texture,
 
 
 
+static final void paint_mul(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                col = ((((col & 0xFF00FF) * bri) & 0xFE00FE00) | (((col & 0x00FF00) * bri) & 0x00FE0000)) >>> 6;
+                rgb[x1] = col | (((col >> 8) & 0x030303) * 0xFF);
+            }
+        }
+
+    }
+}
+
+
+
+
 static final void paint_glass_tex(DirectX7 g3d, Texture texture,
             Vertex a, int au, int av,
             Vertex b, int bu, int bv,
@@ -2735,7 +2898,7 @@ static final void paint_glass_tex(DirectX7 g3d, Texture texture,
             coord = ((((col & 0xff0000) - 0x800000) * scale) >> 24) + ((((col & 0xff00) - 0x8000) * scale) >> 16) * w + x1;
             if(coord < 0) coord = 0;
             else if(coord > g3dlen) coord = g3dlen;
-            rgb[x1] = ((col >>> 2) & 0x3f3f3f) * 3 + ((rgb[coord] >>> 2) & 0x3f3f3f); // reflection 25%
+            rgb[x1] = ((col >>> 3) & 0x1f1f1f) * 3 + ((rgb[coord] >>> 3) & 0x1f1f1f) * 5; // texture 37.5% / refraction 62.5% (3:5)
             }
         }
 
