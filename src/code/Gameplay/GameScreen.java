@@ -835,10 +835,10 @@ public final class GameScreen extends MyCanvas {
                     }
                 }
 
-                long sleepTime = 15 - (System.currentTimeMillis() - frameStart);
+                long sleepTime = 66 - (System.currentTimeMillis() - frameStart); // 1000/15 = 66мс лимитер 15 FPS
                 if(sleepTime < 1L) sleepTime = 1L;
                 
-                if(Main.frameskip || QFPS.frameTime < 15) Thread.sleep(sleepTime);
+                if(Main.frameskip || QFPS.frameTime < 66) Thread.sleep(sleepTime);
             } catch (Exception exc) {
                 exc.printStackTrace();
             }
