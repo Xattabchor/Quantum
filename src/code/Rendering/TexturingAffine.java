@@ -1788,7 +1788,11 @@ static final void paintAffine_9(DirectX7 g3d, Texture texture,
         }
         if(a.sy == c.sy) return;
 
-		// CAMERA_VECTOR_LIGHT вырезан (фонарик/динамика)
+		if (code.Gameplay.Map.LightMapper.cameraVectorLight && texture.drawmode == 6) {
+			ar = code.Math.FastMath.div255(ar * code.Math.MathUtils.calcLightRender(nx, ny, nz, a.x - g3d.getCamera().m03, a.y - g3d.getCamera().m13, a.z - g3d.getCamera().m23));
+			br = code.Math.FastMath.div255(br * code.Math.MathUtils.calcLightRender(nx, ny, nz, b.x - g3d.getCamera().m03, b.y - g3d.getCamera().m13, b.z - g3d.getCamera().m23));
+			cr = code.Math.FastMath.div255(cr * code.Math.MathUtils.calcLightRender(nx, ny, nz, c.x - g3d.getCamera().m03, c.y - g3d.getCamera().m13, c.z - g3d.getCamera().m23));
+		}
 
 
         final int[] tex = texture.rImg.img;

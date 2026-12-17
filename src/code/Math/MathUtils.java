@@ -172,6 +172,7 @@ anglez=fixDegree2(anglez);
         return (int)time;
     }
     
+    public static int calcLightRender(int nx,int ny,int nz,int sx,int sy,int sz) { return calcLight(nx,ny,nz,sx,sy,sz); }
     public static int round(double d) {
         int dd = (int)d;
         double last = Math.abs(d)-Math.abs(dd);

@@ -41,6 +41,10 @@ public final class DirectX7 {
    public static short lightdirx = 0;
    public static short lightdiry = 0;
    public static short lightdirz = 0;
+   // фонарик/выстрел — дёшево, без GI
+   public int shootIntensity = 0;
+   public int shootLength = 0;
+   public boolean flashlightEnabled = false;
    
    private final RenderObjectBuffer buffer;
    public int lx,ly,lz = 0;

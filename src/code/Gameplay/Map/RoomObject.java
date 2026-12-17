@@ -412,8 +412,9 @@ public abstract class RoomObject {
                 // инвентарь вырезан — TAKE игнорируется
                 return 1;
             } else if(hcCommand.equals("FLASHLIGHT")) {
-                if(!set) return 0;
-                // фонарик вырезан
+                if(!set) return (gs.scene.getG3D().flashlightEnabled?!inverse:inverse)?1:0;
+                if(!toggle) gs.scene.getG3D().flashlightEnabled=!inverse;
+                else gs.scene.getG3D().flashlightEnabled ^= true;
             } else if(obj instanceof Player && hcCommand.indexOf("ITEM_COUNT_")==0) {
                 // инвентарь вырезан — всегда 0
                 return 0;
