@@ -383,7 +383,7 @@ public class LevelLoader {
 
         String weatherType = getString("WEATHER", lvl, setting);
         if(weatherType != null) {
-            int particlesCount = getInt("WEATHER_PARTICLES_COUNT", lvl, setting, 170);
+            int particlesCount = getInt("WEATHER_PARTICLES_COUNT", lvl, setting, 80);
             
             // Снег вырезан: WEATHER_TYPE=SNOW в level.ini игнорируется
             // (уровень остаётся без частиц), RAIN работает как раньше.
