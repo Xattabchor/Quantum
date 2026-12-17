@@ -425,14 +425,7 @@ public class LevelLoader {
 
         gs.levelIni = lvl;
 
-        String rev=getString("REVERB",lvl,setting);
-        for(int i=0; i<house.getRooms().length; i++) {
-            Room rm = house.getRooms()[i];
-            String reverb=getStringdef("REVERB_" + i,lvl,setting,rev);
-            rm.reverb=reverb;
-
-        }
-
+        // REVERB вырезан — аудио-эхо комнат пропускается (погода оставлена)
         String str = getString("PLAYER_ZOOM", lvl, setting);
 
         if (str != null) {

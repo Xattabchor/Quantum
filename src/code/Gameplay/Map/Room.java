@@ -88,7 +88,7 @@ public class Room {
         if(v < 0 && (q << s) != v) q++;
         return q;
     }
-    public String reverb;
+    // reverb вырезан — был мёртвым полем после Audio3D
     private Vector objects = new Vector();
     /** ARM9: ревизия состава объектов комнат - House.getObjectsCached()
      *  инвалидирует закэшированный полный список по ней и по номеру кадра
