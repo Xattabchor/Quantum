@@ -175,7 +175,8 @@ public final class DeviceProfile {
         // QCT не зависит от профиля: это формат хранения, а не ухудшение.
         qct = qctOpt >= 0 ? (qctOpt == 1) : true;
         // FAST_SETUP: градации тумана +/-1 из 255, зато подготовка без idiv.
-        fastSetup = fastSetupOpt >= 0 ? (fastSetupOpt == 1) : lowEnd;
+        // Вкл по дефолту (раньше lowEnd) — как просил пользователь.
+        fastSetup = fastSetupOpt >= 0 ? (fastSetupOpt == 1) : true;
         // RENDER_SCALE: opt-in у любого профиля - при 100 flush() бит-в-бит
         // прежний. Значения обрезаются в 25..100.
         renderScale = renderScaleOpt >= 0 ? renderScaleOpt : 100;
