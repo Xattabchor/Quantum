@@ -7,6 +7,7 @@ import code.Math.MathUtils;
 import code.Rendering.RenderObject;
 import code.Rendering.Texture;
 import code.Rendering.Vertex;
+import code.utils.DeviceProfile;
 import code.utils.FrameClock;
 import code.utils.Main;
 
@@ -39,6 +40,19 @@ public final class Sprite extends RenderObject {
    3 - blue
    4 - violet
    */
+   // ARM9: кэш power=-rz*255/fDist как в TexturingPers (§21)
+   private static int spriteFogDivCache = -1, spriteFogMulCache = 0;
+   private static final int divTruncMagicSprite(int v, int m) {
+       long a = v < 0 ? -(long)v : v;
+       int q = (int)((a * m) >> 34);
+       return v < 0 ? -q : q;
+   }
+   private static final int spritePower(int rz, int d) {
+       int v = -rz * 0xFF;
+       if(!DeviceProfile.fastSetup || d < 256) return v / d;
+       if(d != spriteFogDivCache) { spriteFogMulCache = (int)((1L << 34) / d); spriteFogDivCache = d; }
+       return divTruncMagicSprite(v, spriteFogMulCache);
+   }
 
    public Sprite(int var1) {}
    
@@ -403,7 +417,7 @@ if(Main.s60Optimization>=0) {
       int u2,col,power;
       power=0;
 if(DirectX7.fDist!=0) {
-power=-this.pos.rz*255/(DirectX7.fDist);
+power=spritePower(this.pos.rz, DirectX7.fDist);
 }
 if(power>255) power=255;
 if(power<0) power=0;
@@ -955,7 +969,7 @@ u2+=du;
       int u2,col,ca,cols,power;
       power=0;
 if(DirectX7.fDist!=0) {
-power=-this.pos.rz*255/(DirectX7.fDist);
+power=spritePower(this.pos.rz, DirectX7.fDist);
 }
 if(power>255) power=255;
 if(power<0) power=0;
