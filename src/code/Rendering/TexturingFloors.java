@@ -404,8 +404,10 @@ final int df
         int u_2, v_2; //����� �����
         du = dv = 0;
         int col,ca;
-if(DirectX7.fDist/255!=0) {
-sz2=-TexturingPers.min(a.rz,b.rz,c.rz)/(DirectX7.fDist/255);
+if(DirectX7.fDist!=0) {
+    int fdKey = DirectX7.fDist;
+    if(fdKey != DirectX7.fDist255Key) { DirectX7.fDist255Key = fdKey; DirectX7.fDist255 = fdKey / 255; }
+    if(DirectX7.fDist255!=0) sz2=-TexturingPers.min(a.rz,b.rz,c.rz)/DirectX7.fDist255;
 }
 if(sz2>255) sz2=255;
 if(sz2<0) sz2=0;

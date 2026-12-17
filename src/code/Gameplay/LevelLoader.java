@@ -301,29 +301,9 @@ public class LevelLoader {
         Room.chunkSize = getInt("CHUNK_COLLISION_SIZE", lvl, setting, 5000);
         Room.chunkSizeRender = getInt("CHUNK_SIZE", lvl, setting, 0);
        
+        // LightMapper генерация вырезана — остался только loadLightMap (.vla)
+        // Все GI/AO/ambient ключи в level.ini безопасно игнорируются.
         LightMapper.reset();
-        LightMapper.setFastCalc(!getBoolean("LIGHTMAPPER_RAYCASTING", lvl, setting, !LightMapper.fastCalc));
-        LightMapper.setslCheap(getBoolean("SKY_LIGHT_CHEAP", lvl, setting, LightMapper.slCheap));
-        
-        LightMapper.ambientLightSet(GameIni.cutOnInts(getString("AMBIENT_LIGHT", lvl, setting), ',', ';'));
-        LightMapper.skyLightIntensitySet(GameIni.cutOnInts(getString("SKY_LIGHT", lvl, setting), ',', ';'));
-        LightMapper.sunLightIntensitySet(GameIni.cutOnInts(getString("SUN_LIGHT", lvl, setting), ',', ';'));
-        LightMapper.aoDistance = getInt("AO_DISTANCE", lvl, setting, LightMapper.aoDistance);
-        LightMapper.aoIntensity = getInt("AO_INTENSITY", lvl, setting, LightMapper.aoIntensity);
-        LightMapper.giRays = getInt("GI_RAYS", lvl, setting, LightMapper.giRays);
-        LightMapper.lumFromTexturesSet(GameIni.cutOnInts(getString("GI_LUM_FROM_TEXTURES", lvl, setting), ',', ';'));
-        LightMapper.giIntensitySet(GameIni.cutOnInts(getString("GI_INTENSITY", lvl, setting), ',', ';'));
-        LightMapper.giFallOffSet(GameIni.cutOnInts(getString("GI_FALLOFF", lvl, setting), ',', ';'));
-        LightMapper.cameraVectorLight = getBoolean("CAMERA_VECTOR_LIGHT", lvl, setting, LightMapper.cameraVectorLight);
-        LightMapper.bwGI = getBoolean("GI_BW", lvl, setting, LightMapper.bwGI);
-        LightMapper.bwTexGI = getBoolean("GI_BW_TEX", lvl, setting, LightMapper.bwTexGI);
-        LightMapper.smoothMax = (int) (8192 * getFloat("PHONG_ANGLE", lvl, setting, 29.6631f) / 90);//29.6631f
-        // DOUBLE_BRIGHT вырезан (удвоение яркости applySub удалено из
-        // GameScreen): ключ в level.ini/setting.txt безопасно игнорируется.
-        LightMapper.allRooms = getBoolean("LIGHTMAPPER_ALLROOMS", lvl, setting, LightMapper.allRooms);
-        
-        String rays = getString("LIGHT_RAYS", lvl, setting);
-        if(rays!=null) LightMapper.setRays(StringTools.parseInt(rays));
 
         Player.arcadeJumpPhysics = getBoolean("ARCADE_JUMP_PHYSICS", lvl, setting, false);
         Player.walkSpeed = getInt("PLAYER_SPEED", lvl, setting, 150);
