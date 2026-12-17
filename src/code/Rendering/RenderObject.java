@@ -87,7 +87,28 @@ public abstract class RenderObject {
    }
 
    private static final int microLight(int nx, int ny, int nz, int sx, int sy, int sz) {
-       return MathUtils.microCalcLight(nx, ny, nz, sx, sy, sz);
+       return MathUtils.microCalcLightFast(nx, ny, nz, sx, sy, sz);
+   }
+
+   // 3: кэш dot на полигон — 1 microLight на 3-4 вершины вместо 3-4
+   static RenderObject polyLightOwner = null;
+   static long polyLightTime = -1;
+   static int polyLightVec = 255;
+   public static void preparePolyLight(RenderObject p, DirectX7 g3d, int cx, int cy, int cz) {
+       if(p==null) return;
+       boolean needVec = false;
+       if(DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight) needVec = true;
+       int avgRz = cz; // приближение: cz уже -r, но для проверки lightLen хватает
+       // точнее rz передаём отдельно, поэтому ветка ниже по avgRz проверяется в getLight,
+       // здесь считаем vec если хоть один из режимов может понадобиться
+       if((g3d.shootIntensity > 0 || g3d.flashlightEnabled)) needVec = true;
+       if(!needVec) return;
+       int sx = cx - g3d.camera.m03;
+       int sy = cy - g3d.camera.m13;
+       int sz = cz - g3d.camera.m23;
+       polyLightVec = microLight(p.nx, p.ny, p.nz, sx, sy, sz);
+       polyLightOwner = p;
+       polyLightTime = code.utils.FrameClock.time();
    }
 
    public abstract void render(DirectX7 g3d, Texture texture);
@@ -96,14 +117,15 @@ public abstract class RenderObject {
 
    public abstract boolean isVisible(int x1, int y1, int x2, int y2);
    
-   // удешевлённый вариант 1: оружие/фонарик - только дистанция, без dot(normal, toCamera)
-   // cameraVectorLight (туман) остаётся с dot, но зовётся только если включён в уровне (по умолч. false)
+   // 2+3: dot через isqrt + 1 dot на полигон (preparePolyLight), дистанция per-vertex
    public int getLight(Vertex a, int la, DirectX7 g3d) {
        int lightLen = g3d.flashlightEnabled?6500:5000;
        int lita= (-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
        int fa=0;
        int vec=255;
-       if(DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight) {
+       if(polyLightOwner==this && polyLightTime==code.utils.FrameClock.time()) {
+           vec = polyLightVec;
+       } else if(DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight || ((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen)) {
            vec=microLight(nx,ny,nz,a.x-g3d.camera.m03,a.y-g3d.camera.m13,a.z-g3d.camera.m23);
        }
        if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
@@ -113,7 +135,7 @@ public abstract class RenderObject {
            else if(lita > 0xFF) lita = 0xFF;
        }
        if((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) {
-           fa = 0xff + a.rz * 0xFF / lightLen;
+           fa = (0xff + a.rz * 0xFF / lightLen) * vec / 255;
            if(!g3d.flashlightEnabled) fa = fa * g3d.shootIntensity / g3d.shootLength;
            if(fa < 0) fa = 0;
            else if(fa > 0xFF) return 0xff;
@@ -127,7 +149,9 @@ public abstract class RenderObject {
        int lita=(-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
        int fa=0;
        int vec=255;
-       if(DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight) {
+       if(polyLightOwner==this && polyLightTime==code.utils.FrameClock.time()) {
+           vec = polyLightVec;
+       } else if(DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight || ((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen)) {
            vec=microLight(nx,ny,nz,a.x-g3d.camera.m03,a.y-g3d.camera.m13,a.z-g3d.camera.m23);
        }
        if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
@@ -137,7 +161,7 @@ public abstract class RenderObject {
            else if(lita > 0xFF) lita = 0xFF;
        }
        if((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) {
-           fa = 0xff + a.rz * 0xFF / lightLen;
+           fa = (0xff + a.rz * 0xFF / lightLen) * vec / 255;
            if(!g3d.flashlightEnabled) fa = fa * g3d.shootIntensity / g3d.shootLength;
            if(fa < 0) fa = 0;
            else if(fa > 0xFF) fa = 0xff;

@@ -55,6 +55,7 @@ public class LightedPolygon4V extends Polygon4V {
         sizex = size(a.sx, b.sx, c.sx, d.sx);
         sizey = size(a.sy, b.sy, c.sy, d.sy);
         
+        preparePolyLight(this,g3d,(a.x+b.x+c.x+d.x)/4,(a.y+b.y+c.y+d.y)/4,(a.z+b.z+c.z+d.z)/4);
         int la2 = getLight(a, la, g3d);
         int lb2 = getLight(b, lb, g3d);
         int lc2 = getLight(c, lc, g3d);

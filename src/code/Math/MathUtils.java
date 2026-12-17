@@ -173,6 +173,21 @@ anglez=fixDegree2(anglez);
     }
     
     public static int calcLightRender(int nx,int ny,int nz,int sx,int sy,int sz) { return calcLight(nx,ny,nz,sx,sy,sz); }
+
+    // 2: целочисленный аналог microCalcLight без double/Math.sqrt, ~5-10x дешевле на ARM9
+    public static int microCalcLightFast(int nx,int ny,int nz,int sx,int sy,int sz) {
+        while(sx > 30000 || sy > 30000 || sz > 30000 || sx < -30000 || sy < -30000 || sz < -30000) {
+            sx >>= 1; sy >>= 1; sz >>= 1;
+        }
+        int s2 = sx*sx + sy*sy + sz*sz;
+        if(s2 < 0) return 0;
+        int rs = FastMath.isqrtRound(s2);
+        if(rs < 1) rs = 1;
+        int dot = (nx*sx) + (ny*sy) + (nz*sz);
+        int v = (int) (((long) dot * 255) / ((long) rs << 12));
+        if(v > 255) return 255;
+        return v;
+    }
     public static int round(double d) {
         int dd = (int)d;
         double last = Math.abs(d)-Math.abs(dd);

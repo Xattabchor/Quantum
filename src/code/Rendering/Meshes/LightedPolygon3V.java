@@ -45,6 +45,7 @@ fog=texture.drawmode;
 sizex=size(a.sx, b.sx, c.sx);
 sizey=size(a.sy, b.sy, c.sy);
 
+preparePolyLight(this,g3d,(a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3,(a.z+b.z+c.z)/3);
 int la2=getLight(a,la,g3d);
 int lb2=getLight(b,lb,g3d);
 int lc2=getLight(c,lc,g3d);

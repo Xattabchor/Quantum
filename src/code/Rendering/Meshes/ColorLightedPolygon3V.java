@@ -44,6 +44,7 @@ sizey=size(a.sy, b.sy, c.sy);
 
 // getLight() больше не создаёт массив на каждую вершину:
 // результат лежит в общем RenderObject.lightOut, забираем его сразу.
+preparePolyLight(this,g3d,(a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3,(a.z+b.z+c.z)/3);
 getLight(a,ar,ag,ab,g3d);
 int al0=lightOut[0], al1=lightOut[1], al2=lightOut[2];
 getLight(b,br,bg,bb,g3d);
