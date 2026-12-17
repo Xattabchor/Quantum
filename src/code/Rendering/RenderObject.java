@@ -96,12 +96,14 @@ public abstract class RenderObject {
 
    public abstract boolean isVisible(int x1, int y1, int x2, int y2);
    
+   // удешевлённый вариант 1: оружие/фонарик - только дистанция, без dot(normal, toCamera)
+   // cameraVectorLight (туман) остаётся с dot, но зовётся только если включён в уровне (по умолч. false)
    public int getLight(Vertex a, int la, DirectX7 g3d) {
        int lightLen = g3d.flashlightEnabled?6500:5000;
        int lita= (-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
        int fa=0;
        int vec=255;
-       if( (DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight) || ((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) ) {
+       if(DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight) {
            vec=microLight(nx,ny,nz,a.x-g3d.camera.m03,a.y-g3d.camera.m13,a.z-g3d.camera.m23);
        }
        if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
@@ -111,7 +113,7 @@ public abstract class RenderObject {
            else if(lita > 0xFF) lita = 0xFF;
        }
        if((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) {
-           fa = (0xff + a.rz * 0xFF / lightLen) * vec / 255;
+           fa = 0xff + a.rz * 0xFF / lightLen;
            if(!g3d.flashlightEnabled) fa = fa * g3d.shootIntensity / g3d.shootLength;
            if(fa < 0) fa = 0;
            else if(fa > 0xFF) return 0xff;
@@ -125,7 +127,7 @@ public abstract class RenderObject {
        int lita=(-a.rz<DirectX7.fDist || DirectX7.fDist <= 1)?255:0;
        int fa=0;
        int vec=255;
-       if( (DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight) || ((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) ) {
+       if(DirectX7.fDist > 1 && code.Gameplay.Map.LightMapper.cameraVectorLight) {
            vec=microLight(nx,ny,nz,a.x-g3d.camera.m03,a.y-g3d.camera.m13,a.z-g3d.camera.m23);
        }
        if(DirectX7.fDist > 1 && -a.rz<DirectX7.fDist) {
@@ -135,7 +137,7 @@ public abstract class RenderObject {
            else if(lita > 0xFF) lita = 0xFF;
        }
        if((g3d.shootIntensity > 0 || g3d.flashlightEnabled) && -a.rz<lightLen) {
-           fa = (0xff + a.rz * 0xFF / lightLen) * vec / 255;
+           fa = 0xff + a.rz * 0xFF / lightLen;
            if(!g3d.flashlightEnabled) fa = fa * g3d.shootIntensity / g3d.shootLength;
            if(fa < 0) fa = 0;
            else if(fa > 0xFF) fa = 0xff;
