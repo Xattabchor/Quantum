@@ -4,6 +4,7 @@ import code.Gameplay.Map.LightMapper;
 import code.HUD.DeveloperMenu;
 import code.Math.FastMath;
 import code.Math.MathUtils;
+import code.utils.DeviceProfile;
 import code.utils.Main;
 
 /**
@@ -13,6 +14,27 @@ import code.utils.Main;
 public class TexturingAffine {
     public final static int fp = 12, FP = 1<<fp;
     public final static int fpPosition = 14, FPPosition = 1<<fpPosition;
+
+    // ARM9: кэш fDist/водного тумана как в TexturingPers (§21)
+    private static int fogDivCache = -1, fogMulCache = 0;
+    private static int waterDivCache = -1, waterMulCache = 0;
+    private static final int divTruncMagic(int v, int m) {
+        long a = v < 0 ? -(long)v : v;
+        int q = (int)((a * m) >> 34);
+        return v < 0 ? -q : q;
+    }
+    private static final int fogDiv(int rz, int d) {
+        int v = rz * 0xFF;
+        if(!DeviceProfile.fastSetup || d < 256) return v / d;
+        if(d != fogDivCache) { fogMulCache = (int)((1L << 34) / d); fogDivCache = d; }
+        return divTruncMagic(v, fogMulCache);
+    }
+    private static final int waterDiv(int rz, int d) {
+        int v = rz * 0xFF;
+        if(!DeviceProfile.fastSetup || d < 256) return v / d;
+        if(d != waterDivCache) { waterMulCache = (int)((1L << 34) / d); waterDivCache = d; }
+        return divTruncMagic(v, waterMulCache);
+    }
     
     public static final void paint(DirectX7 g3d, Texture texture,
             Vertex a, int au, int av,
@@ -83,13 +105,13 @@ case 5:{
 }
 case 6:{
     if(Main.fogQ==2) {
-        af = 0xff + a.rz * 0xFF / DirectX7.fDist;
+        af = 0xff + fogDiv(a.rz, DirectX7.fDist);
         if (af > 0xFF) af = 0xFF;
         if (af < 0) af = 0;
-        bf = 0xff + b.rz * 0xFF / DirectX7.fDist;
+        bf = 0xff + fogDiv(b.rz, DirectX7.fDist);
         if (bf > 0xFF) bf = 0xFF;
         if (bf < 0) bf = 0;
-        cf = 0xff + c.rz * 0xFF / DirectX7.fDist;
+        cf = 0xff + fogDiv(c.rz, DirectX7.fDist);
         if (cf > 0xFF) cf = 0xFF;
         if (cf < 0) cf = 0;
         paintAffine_9(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2,af,bf,cf,nx,ny,nz);
@@ -116,26 +138,26 @@ case 10:{
     break;
 }
 case 11:{
-af=0xff+a.rz*0xFF/DirectX7.waterDistance;
+af=0xff+waterDiv(a.rz, DirectX7.waterDistance);
 if(af>0xFF) af=0xFF;
 if(af<0) af=0;
-bf=0xff+b.rz*0xFF/DirectX7.waterDistance;
+bf=0xff+waterDiv(b.rz, DirectX7.waterDistance);
 if(bf>0xFF) bf=0xFF;
 if(bf<0) bf=0;
-cf=0xff+c.rz*0xFF/DirectX7.waterDistance;
+cf=0xff+waterDiv(c.rz, DirectX7.waterDistance);
 if(cf>0xFF) cf=0xFF;
 if(cf<0) cf=0;
 paintDitherGradient(g3d,texture,a,af,b,bf,c,cf);
 break;
 }
 case 12:{
-af=0xff+a.rz*0xFF/DirectX7.fDist;
+af=0xff+fogDiv(a.rz, DirectX7.fDist);
 if(af>0xFF) af=0xFF;
 if(af<0) af=0;
-bf=0xff+b.rz*0xFF/DirectX7.fDist;
+bf=0xff+fogDiv(b.rz, DirectX7.fDist);
 if(bf>0xFF) bf=0xFF;
 if(bf<0) bf=0;
-cf=0xff+c.rz*0xFF/DirectX7.fDist;
+cf=0xff+fogDiv(c.rz, DirectX7.fDist);
 if(cf>0xFF) cf=0xFF;
 if(cf<0) cf=0;
 paintDitherGradient(g3d,texture,a,af,b,bf,c,cf);
@@ -1139,15 +1161,15 @@ static final void paintAffine_3_HQ(
     int fogcolor=DirectX7.fogc;
 int fogcolor2=fogcolor&0x00FF00;
 fogcolor=fogcolor&0xFF00FF;
-int af=-a.rz*0xFF/DirectX7.fDist;
+int af=-fogDiv(a.rz, DirectX7.fDist);
 if(af>0xFF) af=0xFF;
 if(af<0) af=0;
 af=0xFF-af;
-int bf=-b.rz*0xFF/DirectX7.fDist;
+int bf=-fogDiv(b.rz, DirectX7.fDist);
 if(bf>0xFF) bf=0xFF;
 if(bf<0) bf=0;
 bf=0xFF-bf;
-int cf=-c.rz*0xFF/DirectX7.fDist;
+int cf=-fogDiv(c.rz, DirectX7.fDist);
 if(cf>0xFF) cf=0xFF;
 if(cf<0) cf=0;
 cf=0xFF-cf;
