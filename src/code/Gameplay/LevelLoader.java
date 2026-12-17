@@ -904,7 +904,7 @@ public class LevelLoader {
                     // LIFT вырезан — лифты/платформы пропускаются (линии сохранены как статика)
                     mobj.addsz = getInt("ADDSZ", obj, Main.settings, key, mobj.addsz);
 
-                    tmp = getString("ANIMATION_TYPE", obj, Main.settings, key, "NULL");
+                    String tmp = getString("ANIMATION_TYPE", obj, Main.settings, key, "NULL");
                     if (!tmp.equals("NULL")) {
                         int at = StringTools.parseInt(tmp);
                         if (at < 2) mobj.animType = at;
