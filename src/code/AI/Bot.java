@@ -44,6 +44,24 @@ public abstract class Bot extends GameObject {
         // blood вырезан
     }
 
+    // У ботов звук вырезан — только у оружия игрока остаются pistol/rifle/sniper и т.д.
+    public void activate(code.Gameplay.Map.House house, code.AI.Player player, code.Gameplay.GameScreen gs) {
+        if(lastActivate >= 0 && (lastActivate + timeToReset > GameScreen.time)) return;
+        if(!isAllCollected(Player.usedPoints, player, house, gs)) {
+            if(errMessage != null) errMsg(gs);
+            return;
+        }
+        // sound у ботов не проигрываем
+        if(!singleUse || !activated) if(message != null) prMsg(gs);
+        if(singleUse == false || this.activated == false) give(additional, player, house, gs);
+        if(!contains(Player.usedPoints, name)) {
+            give(name, player);
+            this.activated = true;
+            if(timeToReset > 0) lastActivate = GameScreen.time;
+        }
+        if(destroyOnUse) house.removeObject(this);
+    }
+
     protected final boolean isNeedRecomputePart() {
         return super.isNeedRecomputePart();
     }
