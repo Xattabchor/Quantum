@@ -254,6 +254,7 @@ x1++;
         }
 
 
+        ShadowMap.recv = ShadowMap.enabled && ny <= -4000 && q > 999;
         final int W_UNIT = texture.rImg.W_UNIT;
 
         int tempI =(int)( (W_UNIT>>fp) + move);
@@ -268,22 +269,34 @@ x1++;
         int buz = bu*bwz; int bvz = bv*bwz;
         int cuz = cu*cwz; int cvz = cv*cwz;
 
+        int ashu = 0, ashv = 0, bshu = 0, bshv = 0, cshu = 0, cshv = 0;
+        if(ShadowMap.recv) {
+            ashu = ShadowMap.shuT(a.x, a.y, a.z) * awz; ashv = ShadowMap.shvT(a.x, a.y, a.z) * awz;
+            bshu = ShadowMap.shuT(b.x, b.y, b.z) * bwz; bshv = ShadowMap.shvT(b.x, b.y, b.z) * bwz;
+            cshu = ShadowMap.shuT(c.x, c.y, c.z) * cwz; cshv = ShadowMap.shvT(c.x, c.y, c.z) * cwz;
+        }
+
         tempI = c.sy - a.sy;
         int dx_start = ((c.sx - a.sx)<<fp) / tempI;
         int dwz_start = ((cwz - awz)<<fp) / tempI;
         int duz_start = ((cuz - auz)<<fp) / tempI;
         int dvz_start = ((cvz - avz)<<fp) / tempI;
+        int dshu_start = ((cshu - ashu)<<fp) / tempI;
+        int dshv_start = ((cshv - ashv)<<fp) / tempI;
         int df_start = ((cf - af)<<fp) / tempI;
         int dg_start = ((cg - ag)<<fp) / tempI;
         int db_start = ((cb - ab)<<fp) / tempI;
         
         int dx_end=0, dwz_end=0, duz_end=0, dvz_end=0, df_end=0, dg_end=0, db_end=0;
+        int dshu_end=0, dshv_end=0;
         if(b.sy != a.sy) {
             tempI = b.sy - a.sy;
             dx_end = ((b.sx - a.sx)<<fp) / tempI;
             dwz_end = ((bwz - awz)<<fp) / tempI;
             duz_end = ((buz - auz)<<fp) / tempI ;
             dvz_end = ((bvz - avz)<<fp) / tempI ;
+            dshu_end = ((bshu - ashu)<<fp) / tempI;
+            dshv_end = ((bshv - ashv)<<fp) / tempI;
             df_end = ((bf - af)<<fp) / tempI;
             dg_end = ((bg - ag)<<fp) / tempI;
             db_end = ((bb - ab)<<fp) / tempI;
@@ -294,6 +307,8 @@ x1++;
         int wz_start = (awz<<fp) + dwz_start* tempI;
         int uz_start = (auz<<fp) + duz_start* tempI;
         int vz_start = (avz<<fp) + dvz_start* tempI;
+        int shu_start = (ashu<<fp) + dshu_start* tempI;
+        int shv_start = (ashv<<fp) + dshv_start* tempI;
         int f_start = (af<<fp) + df_start * tempI;
         int g_start = (ag<<fp) + dg_start * tempI;
         int b_start = (ab<<fp) + db_start * tempI;
@@ -303,6 +318,8 @@ x1++;
         int wz_end = bwz<<fp;
         int uz_end = buz<<fp;
         int vz_end = bvz<<fp;
+        int shu_end = bshu<<fp;
+        int shv_end = bshv<<fp;
         int f_end = bf<<fp;
         int g_end = bg<<fp;
         int b_end = bb<<fp;
@@ -312,7 +329,9 @@ x1++;
         if( tempI == 0 ) return;
         final int duz = (uz_start - uz_end)/ tempI;// �������� ������
         final int dvz = (vz_start - vz_end) / tempI;//
-        final int dwz = (wz_start - wz_end)/ tempI;//
+        final int dwz = (wz_start - wz_end)/ tempI;
+        final int dshu = (shu_start - shu_end)/ tempI;
+        final int dshv = (shv_start - shv_end)/ tempI;//
         final int df = (f_start - f_end) / tempI;//
         final int dg = (g_start - g_end) / tempI;//
         final int db = (b_start - b_end) / tempI;//
@@ -342,6 +361,8 @@ x1++;
         wz_start = wz_end = awz<<fp;
         uz_start = uz_end = auz<<fp;
         vz_start = vz_end = avz<<fp;
+        shu_start = shu_end = ashu<<fp;
+        shv_start = shv_end = ashv<<fp;
         f_start = f_end = af<<fp;
         g_start = g_end = ag<<fp;
         b_start = b_end = ab<<fp;
@@ -350,6 +371,8 @@ x1++;
         int duz_start2=duz_start;
         int dvz_start2=dvz_start;
         int dwz_start2=dwz_start;
+        int dshu_start2=dshu_start;
+        int dshv_start2=dshv_start;
         int df_start2=df_start;
         int dg_start2=dg_start;
         int db_start2=db_start;
@@ -362,6 +385,8 @@ x1++;
                 wz_start -= dwz_start*y_start;
                 uz_start -= duz_start*y_start;
                 vz_start -= dvz_start*y_start;
+                shu_start -= dshu_start*y_start;
+                shv_start -= dshv_start*y_start;
                 f_start -= df_start*y_start;
                 g_start -= dg_start*y_start;
                 b_start -= db_start*y_start;
@@ -370,6 +395,8 @@ x1++;
                 wz_end -= dwz_end*y_start;
                 uz_end -= duz_end*y_start;
                 vz_end -= dvz_end*y_start;
+                shu_end -= dshu_end*y_start;
+                shv_end -= dshv_end*y_start;
                 f_end -= df_end*y_start;
                 g_end -= dg_end*y_start;
                 b_end -= db_end*y_start;
@@ -385,6 +412,8 @@ x1++;
         
         tmp=uz_start; uz_start=uz_end; uz_end = tmp;
         tmp=vz_start; vz_start=vz_end; vz_end = tmp;
+        tmp=shu_start; shu_start=shu_end; shu_end = tmp;
+        tmp=shv_start; shv_start=shv_end; shv_end = tmp;
         tmp=wz_start; wz_start=wz_end; wz_end = tmp;
         
         tmp=duz_start; duz_start=duz_end; duz_end = tmp;
@@ -394,6 +423,16 @@ x1++;
         f_start=f_end; g_start=g_end; b_start=b_end;
         df_start=df_end; dg_start=dg_end; db_start=db_end;
         }
+
+                ShadowMap.shuStart = shu_start; ShadowMap.shvStart = shv_start;
+
+                ShadowMap.shuEnd = shu_end; ShadowMap.shvEnd = shv_end;
+
+                ShadowMap.dshuStart = dshu_start; ShadowMap.dshvStart = dshv_start;
+
+                ShadowMap.dshuEnd = dshu_end; ShadowMap.dshvEnd = dshv_end;
+
+                ShadowMap.dshu = dshu; ShadowMap.dshv = dshv;
 
                 switch (dmode) {
                     case 0: {
@@ -739,6 +778,8 @@ case 14: {
         if(c.sy == b.sy || c.sy < 0) return;
         tempI = b.sy - a.sy;
         duz_start = duz_start2;
+        dshu_start = dshu_start2;
+        dshv_start = dshv_start2;
         dvz_start = dvz_start2;
         dwz_start = dwz_start2;
         dx_start = dx_start2;
@@ -749,6 +790,8 @@ case 14: {
         wz_start = (awz<<fp) + dwz_start* tempI;
         uz_start = (auz<<fp) + duz_start* tempI;
         vz_start = (avz<<fp) + dvz_start* tempI;
+        shu_start = (ashu<<fp) + dshu_start* tempI;
+        shv_start = (ashv<<fp) + dshv_start* tempI;
         f_start = (af<<fp) + df_start * tempI;
         g_start = (ag<<fp) + dg_start * tempI;
         b_start = (ab<<fp) + db_start * tempI;
@@ -758,6 +801,8 @@ case 14: {
         wz_end = bwz<<fp;
         uz_end = buz<<fp;
         vz_end = bvz<<fp;
+        shu_end = bshu<<fp;
+        shv_end = bshv<<fp;
         f_end = bf<<fp;
         g_end = bg<<fp;
         b_end = bb<<fp;
@@ -766,6 +811,8 @@ case 14: {
         dwz_end = ((cwz - bwz)<<fp) / tempI;
         duz_end = ((cuz - buz)<<fp) / tempI;
         dvz_end = ((cvz - bvz)<<fp) / tempI;
+        dshu_end = ((cshu - bshu)<<fp) / tempI;
+        dshv_end = ((cshv - bshv)<<fp) / tempI;
         df_end = ((cf - bf)<<fp) / tempI;
         dg_end = ((cg - bg)<<fp) / tempI;
         db_end = ((cb - bb)<<fp) / tempI;
@@ -779,6 +826,8 @@ case 14: {
             wz_start -= dwz_start*y_start;
             uz_start -= duz_start*y_start;
             vz_start -= dvz_start*y_start;
+            shu_start -= dshu_start*y_start;
+            shv_start -= dshv_start*y_start;
             f_start -= df_start*y_start;
             g_start -= dg_start*y_start;
             b_start -= db_start*y_start;
@@ -787,6 +836,8 @@ case 14: {
             wz_end -= dwz_end*y_start;
             uz_end -= duz_end*y_start;
             vz_end -= dvz_end*y_start;
+            shu_end -= dshu_end*y_start;
+            shv_end -= dshv_end*y_start;
             f_end -= df_end*y_start;
             g_end -= dg_end*y_start;
             b_end -= db_end*y_start;
@@ -803,6 +854,8 @@ case 14: {
         
         tmp=uz_start; uz_start=uz_end; uz_end = tmp;
         tmp=vz_start; vz_start=vz_end; vz_end = tmp;
+        tmp=shu_start; shu_start=shu_end; shu_end = tmp;
+        tmp=shv_start; shv_start=shv_end; shv_end = tmp;
         tmp=wz_start; wz_start=wz_end; wz_end = tmp;
         
         tmp=duz_start; duz_start=duz_end; duz_end = tmp;
@@ -812,6 +865,16 @@ case 14: {
         f_start=f_end; g_start=g_end; b_start=b_end;
         df_start=df_end; dg_start=dg_end; db_start=db_end;
         }
+        
+            ShadowMap.shuStart = shu_start; ShadowMap.shvStart = shv_start;
+        
+            ShadowMap.shuEnd = shu_end; ShadowMap.shvEnd = shv_end;
+        
+            ShadowMap.dshuStart = dshu_start; ShadowMap.dshvStart = dshv_start;
+        
+            ShadowMap.dshuEnd = dshu_end; ShadowMap.dshvEnd = dshv_end;
+        
+            ShadowMap.dshu = dshu; ShadowMap.dshv = dshv;
         
             switch (dmode) {
                 case 0: {

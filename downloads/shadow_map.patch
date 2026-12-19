@@ -1,0 +1,693 @@
+--- a/src/code/Rendering/TexturingPers.java	2026-12-19 08:50:14.514686028 +0000
++++ b/src/code/Rendering/TexturingPers.java	2026-12-19 08:59:16.712235649 +0000
+@@ -254,6 +254,7 @@
+         }
+ 
+ 
++        ShadowMap.recv = ShadowMap.enabled && ny <= -4000 && q > 999;
+         final int W_UNIT = texture.rImg.W_UNIT;
+ 
+         int tempI =(int)( (W_UNIT>>fp) + move);
+@@ -268,22 +269,34 @@
+         int buz = bu*bwz; int bvz = bv*bwz;
+         int cuz = cu*cwz; int cvz = cv*cwz;
+ 
++        int ashu = 0, ashv = 0, bshu = 0, bshv = 0, cshu = 0, cshv = 0;
++        if(ShadowMap.recv) {
++            ashu = ShadowMap.shuT(a.x, a.y, a.z) * awz; ashv = ShadowMap.shvT(a.x, a.y, a.z) * awz;
++            bshu = ShadowMap.shuT(b.x, b.y, b.z) * bwz; bshv = ShadowMap.shvT(b.x, b.y, b.z) * bwz;
++            cshu = ShadowMap.shuT(c.x, c.y, c.z) * cwz; cshv = ShadowMap.shvT(c.x, c.y, c.z) * cwz;
++        }
++
+         tempI = c.sy - a.sy;
+         int dx_start = ((c.sx - a.sx)<<fp) / tempI;
+         int dwz_start = ((cwz - awz)<<fp) / tempI;
+         int duz_start = ((cuz - auz)<<fp) / tempI;
+         int dvz_start = ((cvz - avz)<<fp) / tempI;
++        int dshu_start = ((cshu - ashu)<<fp) / tempI;
++        int dshv_start = ((cshv - ashv)<<fp) / tempI;
+         int df_start = ((cf - af)<<fp) / tempI;
+         int dg_start = ((cg - ag)<<fp) / tempI;
+         int db_start = ((cb - ab)<<fp) / tempI;
+         
+         int dx_end=0, dwz_end=0, duz_end=0, dvz_end=0, df_end=0, dg_end=0, db_end=0;
++        int dshu_end=0, dshv_end=0;
+         if(b.sy != a.sy) {
+             tempI = b.sy - a.sy;
+             dx_end = ((b.sx - a.sx)<<fp) / tempI;
+             dwz_end = ((bwz - awz)<<fp) / tempI;
+             duz_end = ((buz - auz)<<fp) / tempI ;
+             dvz_end = ((bvz - avz)<<fp) / tempI ;
++            dshu_end = ((bshu - ashu)<<fp) / tempI;
++            dshv_end = ((bshv - ashv)<<fp) / tempI;
+             df_end = ((bf - af)<<fp) / tempI;
+             dg_end = ((bg - ag)<<fp) / tempI;
+             db_end = ((bb - ab)<<fp) / tempI;
+@@ -294,6 +307,8 @@
+         int wz_start = (awz<<fp) + dwz_start* tempI;
+         int uz_start = (auz<<fp) + duz_start* tempI;
+         int vz_start = (avz<<fp) + dvz_start* tempI;
++        int shu_start = (ashu<<fp) + dshu_start* tempI;
++        int shv_start = (ashv<<fp) + dshv_start* tempI;
+         int f_start = (af<<fp) + df_start * tempI;
+         int g_start = (ag<<fp) + dg_start * tempI;
+         int b_start = (ab<<fp) + db_start * tempI;
+@@ -303,6 +318,8 @@
+         int wz_end = bwz<<fp;
+         int uz_end = buz<<fp;
+         int vz_end = bvz<<fp;
++        int shu_end = bshu<<fp;
++        int shv_end = bshv<<fp;
+         int f_end = bf<<fp;
+         int g_end = bg<<fp;
+         int b_end = bb<<fp;
+@@ -312,7 +329,9 @@
+         if( tempI == 0 ) return;
+         final int duz = (uz_start - uz_end)/ tempI;// �������� ������
+         final int dvz = (vz_start - vz_end) / tempI;//
+-        final int dwz = (wz_start - wz_end)/ tempI;//
++        final int dwz = (wz_start - wz_end)/ tempI;
++        final int dshu = (shu_start - shu_end)/ tempI;
++        final int dshv = (shv_start - shv_end)/ tempI;//
+         final int df = (f_start - f_end) / tempI;//
+         final int dg = (g_start - g_end) / tempI;//
+         final int db = (b_start - b_end) / tempI;//
+@@ -342,6 +361,8 @@
+         wz_start = wz_end = awz<<fp;
+         uz_start = uz_end = auz<<fp;
+         vz_start = vz_end = avz<<fp;
++        shu_start = shu_end = ashu<<fp;
++        shv_start = shv_end = ashv<<fp;
+         f_start = f_end = af<<fp;
+         g_start = g_end = ag<<fp;
+         b_start = b_end = ab<<fp;
+@@ -350,6 +371,8 @@
+         int duz_start2=duz_start;
+         int dvz_start2=dvz_start;
+         int dwz_start2=dwz_start;
++        int dshu_start2=dshu_start;
++        int dshv_start2=dshv_start;
+         int df_start2=df_start;
+         int dg_start2=dg_start;
+         int db_start2=db_start;
+@@ -362,6 +385,8 @@
+                 wz_start -= dwz_start*y_start;
+                 uz_start -= duz_start*y_start;
+                 vz_start -= dvz_start*y_start;
++                shu_start -= dshu_start*y_start;
++                shv_start -= dshv_start*y_start;
+                 f_start -= df_start*y_start;
+                 g_start -= dg_start*y_start;
+                 b_start -= db_start*y_start;
+@@ -370,6 +395,8 @@
+                 wz_end -= dwz_end*y_start;
+                 uz_end -= duz_end*y_start;
+                 vz_end -= dvz_end*y_start;
++                shu_end -= dshu_end*y_start;
++                shv_end -= dshv_end*y_start;
+                 f_end -= df_end*y_start;
+                 g_end -= dg_end*y_start;
+                 b_end -= db_end*y_start;
+@@ -385,6 +412,8 @@
+         
+         tmp=uz_start; uz_start=uz_end; uz_end = tmp;
+         tmp=vz_start; vz_start=vz_end; vz_end = tmp;
++        tmp=shu_start; shu_start=shu_end; shu_end = tmp;
++        tmp=shv_start; shv_start=shv_end; shv_end = tmp;
+         tmp=wz_start; wz_start=wz_end; wz_end = tmp;
+         
+         tmp=duz_start; duz_start=duz_end; duz_end = tmp;
+@@ -395,6 +424,16 @@
+         df_start=df_end; dg_start=dg_end; db_start=db_end;
+         }
+ 
++                ShadowMap.shuStart = shu_start; ShadowMap.shvStart = shv_start;
++
++                ShadowMap.shuEnd = shu_end; ShadowMap.shvEnd = shv_end;
++
++                ShadowMap.dshuStart = dshu_start; ShadowMap.dshvStart = dshv_start;
++
++                ShadowMap.dshuEnd = dshu_end; ShadowMap.dshvEnd = dshv_end;
++
++                ShadowMap.dshu = dshu; ShadowMap.dshv = dshv;
++
+                 switch (dmode) {
+                     case 0: {
+                         paintMiniTrianglePers_0(g3d, texture, y_start, y_end,
+@@ -739,6 +778,8 @@
+         if(c.sy == b.sy || c.sy < 0) return;
+         tempI = b.sy - a.sy;
+         duz_start = duz_start2;
++        dshu_start = dshu_start2;
++        dshv_start = dshv_start2;
+         dvz_start = dvz_start2;
+         dwz_start = dwz_start2;
+         dx_start = dx_start2;
+@@ -749,6 +790,8 @@
+         wz_start = (awz<<fp) + dwz_start* tempI;
+         uz_start = (auz<<fp) + duz_start* tempI;
+         vz_start = (avz<<fp) + dvz_start* tempI;
++        shu_start = (ashu<<fp) + dshu_start* tempI;
++        shv_start = (ashv<<fp) + dshv_start* tempI;
+         f_start = (af<<fp) + df_start * tempI;
+         g_start = (ag<<fp) + dg_start * tempI;
+         b_start = (ab<<fp) + db_start * tempI;
+@@ -758,6 +801,8 @@
+         wz_end = bwz<<fp;
+         uz_end = buz<<fp;
+         vz_end = bvz<<fp;
++        shu_end = bshu<<fp;
++        shv_end = bshv<<fp;
+         f_end = bf<<fp;
+         g_end = bg<<fp;
+         b_end = bb<<fp;
+@@ -766,6 +811,8 @@
+         dwz_end = ((cwz - bwz)<<fp) / tempI;
+         duz_end = ((cuz - buz)<<fp) / tempI;
+         dvz_end = ((cvz - bvz)<<fp) / tempI;
++        dshu_end = ((cshu - bshu)<<fp) / tempI;
++        dshv_end = ((cshv - bshv)<<fp) / tempI;
+         df_end = ((cf - bf)<<fp) / tempI;
+         dg_end = ((cg - bg)<<fp) / tempI;
+         db_end = ((cb - bb)<<fp) / tempI;
+@@ -779,6 +826,8 @@
+             wz_start -= dwz_start*y_start;
+             uz_start -= duz_start*y_start;
+             vz_start -= dvz_start*y_start;
++            shu_start -= dshu_start*y_start;
++            shv_start -= dshv_start*y_start;
+             f_start -= df_start*y_start;
+             g_start -= dg_start*y_start;
+             b_start -= db_start*y_start;
+@@ -787,6 +836,8 @@
+             wz_end -= dwz_end*y_start;
+             uz_end -= duz_end*y_start;
+             vz_end -= dvz_end*y_start;
++            shu_end -= dshu_end*y_start;
++            shv_end -= dshv_end*y_start;
+             f_end -= df_end*y_start;
+             g_end -= dg_end*y_start;
+             b_end -= db_end*y_start;
+@@ -803,6 +854,8 @@
+         
+         tmp=uz_start; uz_start=uz_end; uz_end = tmp;
+         tmp=vz_start; vz_start=vz_end; vz_end = tmp;
++        tmp=shu_start; shu_start=shu_end; shu_end = tmp;
++        tmp=shv_start; shv_start=shv_end; shv_end = tmp;
+         tmp=wz_start; wz_start=wz_end; wz_end = tmp;
+         
+         tmp=duz_start; duz_start=duz_end; duz_end = tmp;
+@@ -813,6 +866,16 @@
+         df_start=df_end; dg_start=dg_end; db_start=db_end;
+         }
+         
++            ShadowMap.shuStart = shu_start; ShadowMap.shvStart = shv_start;
++        
++            ShadowMap.shuEnd = shu_end; ShadowMap.shvEnd = shv_end;
++        
++            ShadowMap.dshuStart = dshu_start; ShadowMap.dshvStart = dshv_start;
++        
++            ShadowMap.dshuEnd = dshu_end; ShadowMap.dshvEnd = dshv_end;
++        
++            ShadowMap.dshu = dshu; ShadowMap.dshv = dshv;
++        
+             switch (dmode) {
+                 case 0: {
+                     paintMiniTrianglePers_0(g3d, texture, y_start, y_end,
+--- a/src/code/Rendering/TexturingFloors.java	2026-05-01 10:47:22.000000000 +0000
++++ b/src/code/Rendering/TexturingFloors.java	2026-12-19 08:59:16.716235720 +0000
+@@ -43,7 +43,7 @@
+             x_end += dx_end,
+             wz_end += dwz_end,
+             uz_end += duz_end,
+-            vz_end += dvz_end,
++            vz_end += dvz_end, ShadowMap.shuStart += ShadowMap.dshuStart, ShadowMap.shvStart += ShadowMap.dshvStart, ShadowMap.shuEnd += ShadowMap.dshuEnd, ShadowMap.shvEnd += ShadowMap.dshvEnd,
+ y++
+ ) {
+             x1 = x_start; x2 = x_end;
+@@ -89,7 +89,14 @@
+             du = ((int) (((long) uz_b << fp) / wz_b) - u)  / length;
+             dv = ((int) (((long) vz_b << fp) / wz_b) - v)  / length;
+ 
+-while(x2-x1>=7) {
++        int shu = 0, shv = 0, dshus = 0, dshvs = 0, shres, shs;
++        if(ShadowMap.recv) {
++            shu = (int)(((long) ShadowMap.shuStart << fp) / wz_a);
++            shv = (int)(((long) ShadowMap.shvStart << fp) / wz_a);
++            dshus = ((int)(((long) ShadowMap.shuEnd << fp) / wz_b) - shu) / length;
++            dshvs = ((int)(((long) ShadowMap.shvEnd << fp) / wz_b) - shv) / length;
++        }
++if(!ShadowMap.recv){while(x2-x1>=7) {
+ if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1]=col; 
+ if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1+1]=col; 
+ if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1+2]=col; 
+@@ -98,11 +105,23 @@
+ if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1+5]=col; 
+ if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1+6]=col; 
+ x1+=7;
+-}
+-                while(x1<x2) {
++}}else{while(x2-x1>=7) {
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+2]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+3]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+4]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+5]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+6]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++x1+=7;
++}}
++                if(!ShadowMap.recv){while(x1<x2) {
+ if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1]=col; 
+ x1++;
+-                }
++                }}else{while(x1<x2) {
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) { shres=col; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; } 
++x1++;
++                }}
+ }
+                 
+ 
+@@ -913,7 +932,7 @@
+             x_end += dx_end,
+             wz_end += dwz_end,
+             uz_end += duz_end,
+-            vz_end += dvz_end,
++            vz_end += dvz_end, ShadowMap.shuStart += ShadowMap.dshuStart, ShadowMap.shvStart += ShadowMap.dshvStart, ShadowMap.shuEnd += ShadowMap.dshuEnd, ShadowMap.shvEnd += ShadowMap.dshvEnd,
+ y++
+ ) {
+             x1 = x_start; x2 = x_end;
+@@ -965,7 +984,14 @@
+                 
+             du = ((int) (((long) uz_b << fp) / wz_b) - (u = (int) (((long) uz_a << fp) / wz_a))) / length;
+             dv = ((int) (((long) vz_b << fp) / wz_b) - (v = (int) (((long) vz_a << fp) / wz_a))) / length;
+-while(x2-x1>=2)
++        int shu = 0, shv = 0, dshus = 0, dshvs = 0, shres, shs;
++        if(ShadowMap.recv) {
++            shu = (int)(((long) ShadowMap.shuStart << fp) / wz_a);
++            shv = (int)(((long) ShadowMap.shvStart << fp) / wz_a);
++            dshus = ((int)(((long) ShadowMap.shuEnd << fp) / wz_b) - shu) / length;
++            dshvs = ((int)(((long) ShadowMap.shvEnd << fp) / wz_b) - shv) / length;
++        }
++if(!ShadowMap.recv){while(x2-x1>=2)
+ {
+ if((col= tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ])  != 0) 
+     rgb[x1]=(   
+@@ -978,8 +1004,19 @@
+         (  ( (col&0x00FF00)* isz2)                &0x00FF0000  )   
+         ) >>>8;
+ x1+=2;
+-}
+-while(x1<x2)
++}}else{while(x2-x1>=2)
++{
++if((col=tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ]) != 0) { shres=(   
++        (  ( (col&0xFF00FF)*(isz2=(f+=df2)>>>fp))  &0xFF00FF00  )| 
++        (  ( (col&0x00FF00)* isz2)                &0x00FF0000  )   
++        ) >>>8; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; }
++if((col=tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ]) != 0) { shres=(   
++        (  ( (col&0xFF00FF)*(isz2=(f+=df2)>>>fp))  &0xFF00FF00  )| 
++        (  ( (col&0x00FF00)* isz2)                &0x00FF0000  )   
++        ) >>>8; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; }
++x1+=2;
++}}
++if(!ShadowMap.recv){while(x1<x2)
+ {
+ if((col= tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ])  != 0) 
+     rgb[x1]=(   
+@@ -987,7 +1024,14 @@
+         (  ( (col&0x00FF00)* isz2)                &0x00FF0000  )   
+         ) >>>8;
+ x1++;
+-}
++}}else{while(x1<x2)
++{
++if((col=tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ]) != 0) { shres=(   
++        (  ( (col&0xFF00FF)*(isz2=(f+=df2)>>>fp))  &0xFF00FF00  )| 
++        (  ( (col&0x00FF00)* isz2)                &0x00FF0000  )   
++        ) >>>8; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; }
++x1++;
++}}
+ }
+ 
+ 
+@@ -1039,7 +1083,7 @@
+             x_end += dx_end,
+             wz_end += dwz_end,
+             uz_end += duz_end,
+-            vz_end += dvz_end,
++            vz_end += dvz_end, ShadowMap.shuStart += ShadowMap.dshuStart, ShadowMap.shvStart += ShadowMap.dshvStart, ShadowMap.shuEnd += ShadowMap.dshuEnd, ShadowMap.shvEnd += ShadowMap.dshvEnd,
+ y++
+ ) {
+             x1 = x_start; x2 = x_end;
+@@ -1098,8 +1142,15 @@
+             if(length > 0) { // ������������ ���������� �������
+             du = ((int) (((long) uz_b << fp) / wz_b) - (u = (int) (((long) uz_a << fp) / wz_a))) / length;
+             dv = ((int) (((long) vz_b << fp) / wz_b) - (v = (int) (((long) vz_a << fp) / wz_a))) / length;
++        int shu = 0, shv = 0, dshus = 0, dshvs = 0, shres, shs;
++        if(ShadowMap.recv) {
++            shu = (int)(((long) ShadowMap.shuStart << fp) / wz_a);
++            shv = (int)(((long) ShadowMap.shvStart << fp) / wz_a);
++            dshus = ((int)(((long) ShadowMap.shuEnd << fp) / wz_b) - shu) / length;
++            dshvs = ((int)(((long) ShadowMap.shvEnd << fp) / wz_b) - shv) / length;
++        }
+             if(Main.s60Optimization>0) {
+-while(x2-x1>=2)
++if(!ShadowMap.recv){while(x2-x1>=2)
+ {
+ if((col= tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ])  != 0) rgb[x1]=
+         (
+@@ -1114,9 +1165,24 @@
+         (  ( (col&0x0000FF)*((bC+=db2)>>>fp))  ) 
+         ) >>>8;
+ x1+=2;
+-}
++}}else{while(x2-x1>=2)
++{
++if((col=tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ]) != 0) { shres=
++        (
++        (  ( (col&0xFF0000)*((rC+=dr2)>>>fp))  &0xFF000000) | 
++        (  ( (col&0x00FF00)*((gC+=dg2)>>>fp))  &0x00FF0000) |
++        (  ( (col&0x0000FF)*((bC+=db2)>>>fp))  ) 
++        ) >>>8; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; }
++if((col=tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ]) != 0) { shres=
++        (
++        (  ( (col&0xFF0000)*((rC+=dr2)>>>fp))  &0xFF000000) | 
++        (  ( (col&0x00FF00)*((gC+=dg2)>>>fp))  &0x00FF0000) |
++        (  ( (col&0x0000FF)*((bC+=db2)>>>fp))  ) 
++        ) >>>8; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1+1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; }
++x1+=2;
++}}
+             }
+-while(x1<x2)
++if(!ShadowMap.recv){while(x1<x2)
+ {
+ if((col= tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ])  != 0) rgb[x1]=
+         (
+@@ -1125,7 +1191,16 @@
+         (  ( (col&0x0000FF)*((bC+=db2)>>>fp))  ) 
+         ) >>>8;
+ x1++;
+-}
++}}else{while(x1<x2)
++{
++if((col=tex[ ( (((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp) ) & lengthBIT ]) != 0) { shres=
++        (
++        (  ( (col&0xFF0000)*((rC+=dr2)>>>fp))  &0xFF000000) | 
++        (  ( (col&0x00FF00)*((gC+=dg2)>>>fp))  &0x00FF0000) |
++        (  ( (col&0x0000FF)*((bC+=db2)>>>fp))  ) 
++        ) >>>8; shu+=dshus; shv+=dshvs; shs=ShadowMap.cov[((shv>>>ShadowMap.shShift)&ShadowMap.maskY)<<ShadowMap.wBit|((shu>>>ShadowMap.shShift)&ShadowMap.maskX)]; rgb[x1]=(((shres&0xFF00FF)*shs)&0xFF00FF00|((shres&0x00FF00)*shs)&0x00FF0000)>>>8; }
++x1++;
++}}
+ 
+ 
+ }
+--- a/src/code/Gameplay/GameScreen.java	2026-12-19 08:50:14.506685887 +0000
++++ b/src/code/Gameplay/GameScreen.java	2026-12-19 08:59:16.716235720 +0000
+@@ -533,6 +533,19 @@
+             }
+             
+             code.Gameplay.Map.BlinkLight.tick();
++            if(code.Rendering.ShadowMap.enabled) {
++                code.Rendering.ShadowMap.begin(player.getCharacter().getTransform().m03,
++                        player.getCharacter().getTransform().m13, player.getCharacter().getTransform().m23);
++                java.util.Vector shobjs = Main.updateOnlyNear ? scene.getHouse().getNearObjects(player.getPart()) : scene.getHouse().getObjects();
++                for(int shi = 0; shi < shobjs.size(); shi++) {
++                    Object sho = shobjs.elementAt(shi);
++                    if(sho instanceof code.AI.NPC) {
++                        code.AI.NPC shn = (code.AI.NPC) sho;
++                        if(shn.meshImage != null) code.Rendering.ShadowMap.raster(shn.meshImage, shn.getCharacter().getTransform());
++                    }
++                }
++                code.Rendering.ShadowMap.finish();
++            }
+             if(!House.l2dRoomRendering) {
+                 int[]partsMass = House.getParts(scene.getHouse(), renderFrom, g3d.camera);
+                 partsCount = partsMass.length;
+--- a/src/code/Gameplay/LevelLoader.java	2026-12-19 08:50:14.510685958 +0000
++++ b/src/code/Gameplay/LevelLoader.java	2026-12-19 08:59:16.716235720 +0000
+@@ -467,6 +467,8 @@
+         if (Main.isFootsteps && Main.footsteps != 0 && Main.jumpSound!=null) Asset.getSound(Main.jumpSound);
+         
+         String postStr = getString("POST", lvl, setting); // post-frame effect
++        code.Rendering.ShadowMap.enabled = getInt("SHADOWMAP", lvl, setting, 0) != 0;
++        if(code.Rendering.ShadowMap.enabled) code.Rendering.ShadowMap.setSize(getInt("SHADOWMAP_SIZE", lvl, setting, 64));
+         GameScreen.postEffect = 0;
+         if(postStr != null) {
+             postStr = postStr.trim();
+--- a/src/code/Rendering/ShadowMap.java	1970-01-01 00:00:00.000000000 +0000
++++ b/src/code/Rendering/ShadowMap.java	2026-12-19 08:59:16.704235508 +0000
+@@ -0,0 +1,253 @@
++package code.Rendering;
++
++import code.Math.Matrix;
++import code.Rendering.Meshes.MeshImage;
++import code.Rendering.Meshes.Polygon3V;
++import code.Rendering.Meshes.Polygon4V;
++
++/**
++ * SHADOWMAP + PCF: тени динамических объектов (NPC) на полу.
++ * Статика и .vla-лайтмапы НЕ трогаются: тень умножается на пиксель пола
++ * в TexturingFloors (только режимы 0/13/9_HQ), источники тени - NPC-меши.
++ *
++ * Алгоритм (см. scripts/shadow_proto.py):
++ *  1. begin(): орто-базис вдоль DirectX7.lightdir*, центр = игрок.
++ *  2. raster(): меши NPC -> карта глубины (min z вдоль света).
++ *  3. finish(): coverage с PCF 2x2 + blur 3x3 (мягкие края) -> cov[] (16..255).
++ *  4. TexturingFloors: per-pixel лукап cov[] + packed mul (rgb * sh >> 8).
++ *
++ * Формат каналов шейдинга: как UV-каналы (uz/vz формат TexturingPers, fp=12),
++ * единица = 1/256 тайла карты (как au = 1/256 тайла текстуры).
++ */
++public class ShadowMap {
++
++    public static boolean enabled = false;
++    public static int smSize = 64;              // размер карты (2^n)
++    public static int wBit = 6;
++    public static int maskX = 63, maskY = 63;
++
++    public static int[] cov = new int[64 * 64]; // множитель яркости 16..255
++    static int[] depth = new int[64 * 64];      // min depth вдоль света
++    static int dfill = 0x7fffffff;
++
++    // орто-базис карты (fp14): right r*, up u*, light l*
++    static int r0, r1, r2, u0, u1, u2, l0, l1, l2;
++    static int cx, cy, cz;                      // центр (игрок)
++    static int planeY;                          // высота плоскости-принимателя
++    static int kScale;                          // sU(1/256 тайла) = sU * kScale
++    static int dp0, dpdx, dpdy;                 // plane depth (аффинно по texel)
++
++    // интерполяторы для TexturingFloors (формат как uz_start, fp=12)
++    public static int shuStart, shvStart, shuEnd, shvEnd;
++    public static int dshuStart, dshvStart, dshuEnd, dshvEnd;
++    public static int dshu, dshv;
++    public static boolean recv = false;
++
++    /** sU полигона-вертекста: единица = 1/256 карты (формат канала как au), 0..256. */
++    public static final int shuT(int x, int y, int z) {
++        return (int) (((long) r0 * (x - cx) + (long) r1 * (y - cy) + (long) r2 * (z - cz)) >>> 18) + 128;
++    }
++
++    public static final int shvT(int x, int y, int z) {
++        return (int) (((long) u0 * (x - cx) + (long) u1 * (y - cy) + (long) u2 * (z - cz)) >>> 18) + 128;
++    }
++
++    /** сдвиг канала (fp=12 формат) -> индекс тайла карты. */
++    public static int shShift = 14;
++
++    static final int isqrt(long v) {
++        long r = 0, bit = 1L << 40;
++        while (bit > v) bit >>= 2;
++        while (bit != 0) {
++            if (v >= r + bit) { v -= r + bit; r = (r >> 1) + bit; } else r >>= 1;
++            bit >>= 2;
++        }
++        return (int) r;
++    }
++
++    public static void setSize(int size) {
++        if (size < 32) size = 32;
++        if (size > 256) size = 256;
++        smSize = size;
++        wBit = 0; while ((1 << wBit) < smSize) wBit++;
++        maskX = maskY = smSize - 1;
++        cov = new int[smSize * smSize];
++        depth = new int[smSize * smSize];
++        shShift = 20 - wBit;
++    }
++
++    /** Начало кадра: базис из света, центр - позиция игрока. */
++    public static void begin(int px, int py, int pz) {
++        cx = px; cy = py; cz = pz;
++        planeY = py;
++        int lx = DirectX7.lightdirx, ly = DirectX7.lightdiry, lz = DirectX7.lightdirz;
++        if (lx == 0 && ly == 0 && lz == 0) { lx = 0; ly = -4096; lz = 0; }
++        int len = isqrt((long) lx * lx + (long) ly * ly + (long) lz * lz);
++        if (len == 0) { lx = 0; ly = -4096; lz = 0; len = 4096; }
++        l0 = (int) ((long) lx << 14) / len;
++        l1 = (int) ((long) ly << 14) / len;
++        l2 = (int) ((long) lz << 14) / len;
++        // right = normalize(cross(up=(0,1,0), light))
++        int rx = l2, ry = 0, rz = -l0;
++        int rlen = isqrt((long) rx * rx + (long) rz * rz);
++        if (rlen == 0) { rx = 1 << 14; rz = 0; rlen = 1 << 14; }
++        r0 = (int) ((long) rx << 14) / rlen;
++        r1 = 0;
++        r2 = (int) ((long) rz << 14) / rlen;
++        // up = cross(light, right)
++        u0 = (int) (((long) l1 * r2 - (long) l2 * r1) >> 14);
++        u1 = (int) (((long) l2 * r0 - (long) l0 * r2) >> 14);
++        u2 = (int) (((long) l0 * r1 - (long) l1 * r0) >> 14);
++
++        kScale = (smSize << 8) / 4096;          // 4096 world units = вся карта
++
++        // plane depth по texel: аффинная функция (tx,ty)
++        // луч texel'а: P0 = C + right*sU + up*sV, sU = (tx - smSize/2) * 4096/smSize
++        int wpt = 4096 / smSize;                // world per texel
++        dp0 = planeDepthAtTexel(0, 0, wpt);
++        dpdx = planeDepthAtTexel(1, 0, wpt) - dp0;
++        dpdy = planeDepthAtTexel(0, 1, wpt) - dp0;
++
++        for (int i = 0; i < depth.length; i++) depth[i] = dfill;
++    }
++
++    static int planeDepthAtTexel(int tx, int ty, int wpt) {
++        long su = (long) (tx - (smSize >> 1)) * wpt;
++        long sv = (long) (ty - (smSize >> 1)) * wpt;
++        // P0 = C + right*su + up*sv
++        long p0x = cx + (r0 * su >> 14) + (u0 * sv >> 14);
++        long p0y = cy + (r1 * su >> 14) + (u1 * sv >> 14);
++        long p0z = cz + (r2 * su >> 14) + (u2 * sv >> 14);
++        // t = (planeY - p0y) / l1
++        long num = ((long) planeY - p0y) << 14;
++        long t = l1 != 0 ? num / l1 : 0;
++        // depth = dot(P0 + light*t, light) = dot(P0,light) + t
++        long d = (p0x * l0 + p0y * l1 + p0z * l2) >> 14;
++        return (int) (d + (t >> 14));
++    }
++
++    /**
++     * Depth-пасс одного меша: world = m * model-vertex (формат Matrix fp14),
++     * растер min-depth в карту.
++     */
++    public static void raster(MeshImage mesh, Matrix m) {
++        if (mesh == null || m == null) return;
++        code.Rendering.Meshes.Mesh me = mesh.getMesh();
++        if (me == null) return;
++        Vertex[] vs = me.getVertices();
++        RenderObject[] ps = me.getPolygons();
++        final int fp = Matrix.fp - 2;
++        final int m00 = m.m00 >> 2, m01 = m.m01 >> 2, m02 = m.m02 >> 2, m03 = m.m03;
++        final int m10 = m.m10 >> 2, m11 = m.m11 >> 2, m12 = m.m12 >> 2, m13 = m.m13;
++        final int m20 = m.m20 >> 2, m21 = m.m21 >> 2, m22 = m.m22 >> 2, m23 = m.m23;
++
++        for (int i = 0; i < ps.length; i++) {
++            Polygon3V p;
++            Vertex a, b, c;
++            if (ps[i] instanceof Polygon3V) {
++                p = (Polygon3V) ps[i];
++                a = p.a; b = p.b; c = p.c;
++            } else if (ps[i] instanceof Polygon4V) {
++                Polygon4V q = (Polygon4V) ps[i];
++                tri(m, q.a, q.b, q.c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
++                tri(m, q.a, q.c, q.d, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
++                continue;
++            } else continue;
++            tri(m, a, b, c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
++        }
++    }
++
++    static void tri(Matrix m, Vertex a, Vertex b, Vertex c,
++            int fp, int m00, int m01, int m02, int m03,
++            int m10, int m11, int m12, int m13,
++            int m20, int m21, int m22, int m23) {
++        // world coords
++        long ax = ((long) a.x * m00 + (long) a.y * m01 + (long) a.z * m02 >> fp) + m03;
++        long ay = ((long) a.x * m10 + (long) a.y * m11 + (long) a.z * m12 >> fp) + m13;
++        long az = ((long) a.x * m20 + (long) a.y * m21 + (long) a.z * m22 >> fp) + m23;
++        long bx = ((long) b.x * m00 + (long) b.y * m01 + (long) b.z * m02 >> fp) + m03;
++        long by = ((long) b.x * m10 + (long) b.y * m11 + (long) b.z * m12 >> fp) + m13;
++        long bz = ((long) b.x * m20 + (long) b.y * m21 + (long) b.z * m22 >> fp) + m23;
++        long cxx = ((long) c.x * m00 + (long) c.y * m01 + (long) c.z * m02 >> fp) + m03;
++        long cyy = ((long) c.x * m10 + (long) c.y * m11 + (long) c.z * m12 >> fp) + m13;
++        long czz = ((long) c.x * m20 + (long) c.y * m21 + (long) c.z * m22 >> fp) + m23;
++
++        // light space
++        int wpt = 4096 / smSize;
++        int half = smSize >> 1;
++        long au = ((r0 * (ax - cx) + r1 * (ay - cy) + r2 * (az - cz)) >> 14) / wpt + half;
++        long av = ((u0 * (ax - cx) + u1 * (ay - cy) + u2 * (az - cz)) >> 14) / wpt + half;
++        long ad = (l0 * (ax - cx) + l1 * (ay - cy) + l2 * (az - cz)) >> 14;
++        long bu = ((r0 * (bx - cx) + r1 * (by - cy) + r2 * (bz - cz)) >> 14) / wpt + half;
++        long bv = ((u0 * (bx - cx) + u1 * (by - cy) + u2 * (bz - cz)) >> 14) / wpt + half;
++        long bd = (l0 * (bx - cx) + l1 * (by - cy) + l2 * (bz - cz)) >> 14;
++        long cu = ((r0 * (cxx - cx) + r1 * (cyy - cy) + r2 * (czz - cz)) >> 14) / wpt + half;
++        long cv = ((u0 * (cxx - cx) + u1 * (cyy - cy) + u2 * (czz - cz)) >> 14) / wpt + half;
++        long cd = (l0 * (cxx - cx) + l1 * (cyy - cy) + l2 * (czz - cz)) >> 14;
++
++        // bbox
++        int minx = (int) Math.min(au, Math.min(bu, cu));
++        int maxx = (int) Math.max(au, Math.max(bu, cu));
++        int miny = (int) Math.min(av, Math.min(bv, cv));
++        int maxy = (int) Math.max(av, Math.max(bv, cv));
++        if (maxx < 0 || maxy < 0 || minx >= smSize || miny >= smSize) return;
++        if (minx < 0) minx = 0; if (miny < 0) miny = 0;
++        if (maxx >= smSize) maxx = smSize - 1; if (maxy >= smSize) maxy = smSize - 1;
++
++        long den = (bv - cv) * (au - cu) + (cu - bu) * (av - cv);
++        if (den == 0) return;
++        for (int py = miny; py <= maxy; py++) {
++            for (int px = minx; px <= maxx; px++) {
++                long w0 = ((bv - cv) * (px - cu) + (cu - bu) * (py - cv));
++                long w1 = ((cv - av) * (px - cu) + (au - cu) * (py - cv));
++                long w2 = den - w0 - w1;
++                if ((den > 0 && w0 >= 0 && w1 >= 0 && w2 >= 0) ||
++                    (den < 0 && w0 <= 0 && w1 <= 0 && w2 <= 0)) {
++                    long d = (w0 * ad + w1 * bd + w2 * cd) / den;
++                    int idx = py * smSize + px;
++                    if (d < depth[idx]) depth[idx] = (int) d;
++                }
++            }
++        }
++    }
++
++    /** Coverage + PCF 2x2 + blur 3x3. cov: 16 (тень) .. 255 (свет). */
++    public static void finish() {
++        int wpt = 4096 / smSize;
++        int half = smSize >> 1;
++        int[] tmp = new int[smSize * smSize];
++        for (int ty = 0; ty < smSize; ty++) {
++            for (int tx = 0; tx < smSize; tx++) {
++                int dp = dp0 + dpdx * tx + dpdy * ty;
++                int acc = 0;
++                // PCF 2x2: 4 суб-луча со смещением +/-0.25 тайла
++                for (int q = 0; q < 4; q++) {
++                    int ox = (q & 1) == 0 ? -1 : 1;
++                    int oy = (q < 2) ? -1 : 1;
++                    int sx2 = tx + (ox > 0 ? 1 : 0);
++                    int sy2 = ty + (oy > 0 ? 1 : 0);
++                    if (sx2 < 0) sx2 = 0; if (sy2 < 0) sy2 = 0;
++                    if (sx2 >= smSize) sx2 = smSize - 1;
++                    if (sy2 >= smSize) sy2 = smSize - 1;
++                    int dd = depth[sy2 * smSize + sx2];
++                    if (dd >= dp - 64) acc++;    // 64 = bias
++                }
++                tmp[ty * smSize + tx] = acc * 255 / 4;
++            }
++        }
++        // blur 3x3 (1-2-1 по осям)
++        for (int ty = 0; ty < smSize; ty++) {
++            for (int tx = 0; tx < smSize; tx++) {
++                int s = tmp[ty * smSize + tx] * 2;
++                s += tmp[ty * smSize + (tx > 0 ? tx - 1 : 0)];
++                s += tmp[ty * smSize + (tx < smSize - 1 ? tx + 1 : smSize - 1)];
++                s += tmp[(ty > 0 ? ty - 1 : 0) * smSize + tx] * 2;
++                s += tmp[(ty < smSize - 1 ? ty + 1 : smSize - 1) * smSize + tx] * 2;
++                s += tmp[(ty > 0 ? ty - 1 : 0) * smSize + (tx > 0 ? tx - 1 : 0)];
++                s += tmp[(ty < smSize - 1 ? ty + 1 : smSize - 1) * smSize + (tx < smSize - 1 ? tx + 1 : smSize - 1)];
++                s /= 10;
++                cov[ty * smSize + tx] = 16 + (s * 239 >> 8);  // 16..255
++            }
++        }
++    }
++}
