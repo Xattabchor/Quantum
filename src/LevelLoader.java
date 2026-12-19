@@ -467,8 +467,10 @@ public class LevelLoader {
         if (Main.isFootsteps && Main.footsteps != 0 && Main.jumpSound!=null) Asset.getSound(Main.jumpSound);
         
         String postStr = getString("POST", lvl, setting); // post-frame effect
-        code.Rendering.ShadowMap.enabled = getInt("SHADOWMAP", lvl, setting, 0) != 0;
-        if(code.Rendering.ShadowMap.enabled) code.Rendering.ShadowMap.setSize(getInt("SHADOWMAP_SIZE", lvl, setting, 64));
+        try {
+            code.Rendering.ShadowMap.enabled = getInt("SHADOWMAP", lvl, setting, 0) != 0;
+            if(code.Rendering.ShadowMap.enabled) code.Rendering.ShadowMap.setSize(getInt("SHADOWMAP_SIZE", lvl, setting, 64));
+        } catch (Throwable t) { code.Rendering.ShadowMap.enabled = false; }
         GameScreen.postEffect = 0;
         if(postStr != null) {
             postStr = postStr.trim();

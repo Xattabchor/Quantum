@@ -534,17 +534,22 @@ public final class GameScreen extends MyCanvas {
             
             code.Gameplay.Map.BlinkLight.tick();
             if(code.Rendering.ShadowMap.enabled) {
-                code.Rendering.ShadowMap.begin(player.getCharacter().getTransform().m03,
-                        player.getCharacter().getTransform().m13, player.getCharacter().getTransform().m23);
-                java.util.Vector shobjs = Main.updateOnlyNear ? scene.getHouse().getNearObjects(player.getPart()) : scene.getHouse().getObjects();
-                for(int shi = 0; shi < shobjs.size(); shi++) {
-                    Object sho = shobjs.elementAt(shi);
-                    if(sho instanceof code.AI.NPC) {
-                        code.AI.NPC shn = (code.AI.NPC) sho;
-                        if(shn.meshImage != null) code.Rendering.ShadowMap.raster(shn.meshImage, shn.getCharacter().getTransform());
+                try {
+                    if(player.getCharacter() != null && scene.getHouse() != null) {
+                        code.Rendering.ShadowMap.begin(player.getCharacter().getTransform().m03,
+                                player.getCharacter().getTransform().m13, player.getCharacter().getTransform().m23);
+                        java.util.Vector shobjs = Main.updateOnlyNear ? scene.getHouse().getNearObjects(player.getPart()) : scene.getHouse().getObjects();
+                        for(int shi = 0; shi < shobjs.size(); shi++) {
+                            Object sho = shobjs.elementAt(shi);
+                            if(sho instanceof code.AI.NPC) {
+                                code.AI.NPC shn = (code.AI.NPC) sho;
+                                if(shn.meshImage != null && shn.getCharacter() != null)
+                                    code.Rendering.ShadowMap.raster(shn.meshImage, shn.getCharacter().getTransform());
+                            }
+                        }
+                        code.Rendering.ShadowMap.finish();
                     }
-                }
-                code.Rendering.ShadowMap.finish();
+                } catch (Throwable t) { code.Rendering.ShadowMap.enabled = false; }
             }
             if(!House.l2dRoomRendering) {
                 int[]partsMass = House.getParts(scene.getHouse(), renderFrom, g3d.camera);

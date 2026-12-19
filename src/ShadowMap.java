@@ -68,6 +68,9 @@ public class ShadowMap {
     public static void setSize(int size) {
         if (size < 32) size = 32;
         if (size > 256) size = 256;
+        int p2 = 32;                    // привести к степени двойки (битовые маски!)
+        while ((p2 << 1) <= size) p2 <<= 1;
+        size = p2;
         smSize = size;
         wBit = 0; while ((1 << wBit) < smSize) wBit++;
         maskX = maskY = smSize - 1;
@@ -131,36 +134,39 @@ public class ShadowMap {
      * растер min-depth в карту.
      */
     public static void raster(MeshImage mesh, Matrix m) {
-        if (mesh == null || m == null) return;
-        code.Rendering.Meshes.Mesh me = mesh.getMesh();
-        if (me == null) return;
-        Vertex[] vs = me.getVertices();
-        RenderObject[] ps = me.getPolygons();
-        final int fp = Matrix.fp - 2;
-        final int m00 = m.m00 >> 2, m01 = m.m01 >> 2, m02 = m.m02 >> 2, m03 = m.m03;
-        final int m10 = m.m10 >> 2, m11 = m.m11 >> 2, m12 = m.m12 >> 2, m13 = m.m13;
-        final int m20 = m.m20 >> 2, m21 = m.m21 >> 2, m22 = m.m22 >> 2, m23 = m.m23;
+        try {
+            if (mesh == null || m == null) return;
+            code.Rendering.Meshes.Mesh me = mesh.getMesh();
+            if (me == null) return;
+            RenderObject[] ps = me.getPolygons();
+            if (ps == null) return;
+            final int fp = Matrix.fp - 2;
+            final int m00 = m.m00 >> 2, m01 = m.m01 >> 2, m02 = m.m02 >> 2, m03 = m.m03;
+            final int m10 = m.m10 >> 2, m11 = m.m11 >> 2, m12 = m.m12 >> 2, m13 = m.m13;
+            final int m20 = m.m20 >> 2, m21 = m.m21 >> 2, m22 = m.m22 >> 2, m23 = m.m23;
 
-        for (int i = 0; i < ps.length; i++) {
-            Polygon3V p;
-            Vertex a, b, c;
-            if (ps[i] instanceof Polygon3V) {
-                p = (Polygon3V) ps[i];
-                a = p.a; b = p.b; c = p.c;
-            } else if (ps[i] instanceof Polygon4V) {
-                Polygon4V q = (Polygon4V) ps[i];
-                tri(m, q.a, q.b, q.c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
-                tri(m, q.a, q.c, q.d, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
-                continue;
-            } else continue;
-            tri(m, a, b, c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
-        }
+            for (int i = 0; i < ps.length; i++) {
+                Polygon3V p;
+                Vertex a, b, c;
+                if (ps[i] instanceof Polygon3V) {
+                    p = (Polygon3V) ps[i];
+                    a = p.a; b = p.b; c = p.c;
+                } else if (ps[i] instanceof Polygon4V) {
+                    Polygon4V q = (Polygon4V) ps[i];
+                    tri(m, q.a, q.b, q.c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
+                    tri(m, q.a, q.c, q.d, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
+                    continue;
+                } else continue;
+                tri(m, a, b, c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
+            }
+        } catch (Throwable t) { /* тень не должна ронять игру */ }
     }
 
     static void tri(Matrix m, Vertex a, Vertex b, Vertex c,
             int fp, int m00, int m01, int m02, int m03,
             int m10, int m11, int m12, int m13,
             int m20, int m21, int m22, int m23) {
+        if (a == null || b == null || c == null) return;
         // world coords
         long ax = ((long) a.x * m00 + (long) a.y * m01 + (long) a.z * m02 >> fp) + m03;
         long ay = ((long) a.x * m10 + (long) a.y * m11 + (long) a.z * m12 >> fp) + m13;

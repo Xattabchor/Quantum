@@ -1,5 +1,5 @@
---- a/src/code/Rendering/TexturingPers.java	2026-12-19 08:50:14.514686028 +0000
-+++ b/src/code/Rendering/TexturingPers.java	2026-12-19 08:59:16.712235649 +0000
+--- a/src/code/Rendering/TexturingPers.java	2026-12-19 12:18:24.825321518 +0000
++++ b/src/code/Rendering/TexturingPers.java	2026-12-19 12:18:51.297455213 +0000
 @@ -254,6 +254,7 @@
          }
  
@@ -215,7 +215,7 @@
                  case 0: {
                      paintMiniTrianglePers_0(g3d, texture, y_start, y_end,
 --- a/src/code/Rendering/TexturingFloors.java	2026-05-01 10:47:22.000000000 +0000
-+++ b/src/code/Rendering/TexturingFloors.java	2026-12-19 08:59:16.716235720 +0000
++++ b/src/code/Rendering/TexturingFloors.java	2026-12-19 12:18:51.301455233 +0000
 @@ -43,7 +43,7 @@
              x_end += dx_end,
              wz_end += dwz_end,
@@ -402,42 +402,49 @@
  
  
  }
---- a/src/code/Gameplay/GameScreen.java	2026-12-19 08:50:14.506685887 +0000
-+++ b/src/code/Gameplay/GameScreen.java	2026-12-19 08:59:16.716235720 +0000
-@@ -533,6 +533,19 @@
+--- a/src/code/Gameplay/GameScreen.java	2026-12-19 12:18:24.821321498 +0000
++++ b/src/code/Gameplay/GameScreen.java	2026-12-19 12:18:51.301455233 +0000
+@@ -533,6 +533,24 @@
              }
              
              code.Gameplay.Map.BlinkLight.tick();
 +            if(code.Rendering.ShadowMap.enabled) {
-+                code.Rendering.ShadowMap.begin(player.getCharacter().getTransform().m03,
-+                        player.getCharacter().getTransform().m13, player.getCharacter().getTransform().m23);
-+                java.util.Vector shobjs = Main.updateOnlyNear ? scene.getHouse().getNearObjects(player.getPart()) : scene.getHouse().getObjects();
-+                for(int shi = 0; shi < shobjs.size(); shi++) {
-+                    Object sho = shobjs.elementAt(shi);
-+                    if(sho instanceof code.AI.NPC) {
-+                        code.AI.NPC shn = (code.AI.NPC) sho;
-+                        if(shn.meshImage != null) code.Rendering.ShadowMap.raster(shn.meshImage, shn.getCharacter().getTransform());
++                try {
++                    if(player.getCharacter() != null && scene.getHouse() != null) {
++                        code.Rendering.ShadowMap.begin(player.getCharacter().getTransform().m03,
++                                player.getCharacter().getTransform().m13, player.getCharacter().getTransform().m23);
++                        java.util.Vector shobjs = Main.updateOnlyNear ? scene.getHouse().getNearObjects(player.getPart()) : scene.getHouse().getObjects();
++                        for(int shi = 0; shi < shobjs.size(); shi++) {
++                            Object sho = shobjs.elementAt(shi);
++                            if(sho instanceof code.AI.NPC) {
++                                code.AI.NPC shn = (code.AI.NPC) sho;
++                                if(shn.meshImage != null && shn.getCharacter() != null)
++                                    code.Rendering.ShadowMap.raster(shn.meshImage, shn.getCharacter().getTransform());
++                            }
++                        }
++                        code.Rendering.ShadowMap.finish();
 +                    }
-+                }
-+                code.Rendering.ShadowMap.finish();
++                } catch (Throwable t) { code.Rendering.ShadowMap.enabled = false; }
 +            }
              if(!House.l2dRoomRendering) {
                  int[]partsMass = House.getParts(scene.getHouse(), renderFrom, g3d.camera);
                  partsCount = partsMass.length;
---- a/src/code/Gameplay/LevelLoader.java	2026-12-19 08:50:14.510685958 +0000
-+++ b/src/code/Gameplay/LevelLoader.java	2026-12-19 08:59:16.716235720 +0000
-@@ -467,6 +467,8 @@
+--- a/src/code/Gameplay/LevelLoader.java	2026-12-19 12:18:24.821321498 +0000
++++ b/src/code/Gameplay/LevelLoader.java	2026-12-19 12:18:51.301455233 +0000
+@@ -467,6 +467,10 @@
          if (Main.isFootsteps && Main.footsteps != 0 && Main.jumpSound!=null) Asset.getSound(Main.jumpSound);
          
          String postStr = getString("POST", lvl, setting); // post-frame effect
-+        code.Rendering.ShadowMap.enabled = getInt("SHADOWMAP", lvl, setting, 0) != 0;
-+        if(code.Rendering.ShadowMap.enabled) code.Rendering.ShadowMap.setSize(getInt("SHADOWMAP_SIZE", lvl, setting, 64));
++        try {
++            code.Rendering.ShadowMap.enabled = getInt("SHADOWMAP", lvl, setting, 0) != 0;
++            if(code.Rendering.ShadowMap.enabled) code.Rendering.ShadowMap.setSize(getInt("SHADOWMAP_SIZE", lvl, setting, 64));
++        } catch (Throwable t) { code.Rendering.ShadowMap.enabled = false; }
          GameScreen.postEffect = 0;
          if(postStr != null) {
              postStr = postStr.trim();
 --- a/src/code/Rendering/ShadowMap.java	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/code/Rendering/ShadowMap.java	2026-12-19 08:59:16.704235508 +0000
-@@ -0,0 +1,253 @@
++++ b/src/code/Rendering/ShadowMap.java	2026-12-19 12:18:51.289455172 +0000
+@@ -0,0 +1,259 @@
 +package code.Rendering;
 +
 +import code.Math.Matrix;
@@ -508,6 +515,9 @@
 +    public static void setSize(int size) {
 +        if (size < 32) size = 32;
 +        if (size > 256) size = 256;
++        int p2 = 32;                    // привести к степени двойки (битовые маски!)
++        while ((p2 << 1) <= size) p2 <<= 1;
++        size = p2;
 +        smSize = size;
 +        wBit = 0; while ((1 << wBit) < smSize) wBit++;
 +        maskX = maskY = smSize - 1;
@@ -571,36 +581,39 @@
 +     * растер min-depth в карту.
 +     */
 +    public static void raster(MeshImage mesh, Matrix m) {
-+        if (mesh == null || m == null) return;
-+        code.Rendering.Meshes.Mesh me = mesh.getMesh();
-+        if (me == null) return;
-+        Vertex[] vs = me.getVertices();
-+        RenderObject[] ps = me.getPolygons();
-+        final int fp = Matrix.fp - 2;
-+        final int m00 = m.m00 >> 2, m01 = m.m01 >> 2, m02 = m.m02 >> 2, m03 = m.m03;
-+        final int m10 = m.m10 >> 2, m11 = m.m11 >> 2, m12 = m.m12 >> 2, m13 = m.m13;
-+        final int m20 = m.m20 >> 2, m21 = m.m21 >> 2, m22 = m.m22 >> 2, m23 = m.m23;
++        try {
++            if (mesh == null || m == null) return;
++            code.Rendering.Meshes.Mesh me = mesh.getMesh();
++            if (me == null) return;
++            RenderObject[] ps = me.getPolygons();
++            if (ps == null) return;
++            final int fp = Matrix.fp - 2;
++            final int m00 = m.m00 >> 2, m01 = m.m01 >> 2, m02 = m.m02 >> 2, m03 = m.m03;
++            final int m10 = m.m10 >> 2, m11 = m.m11 >> 2, m12 = m.m12 >> 2, m13 = m.m13;
++            final int m20 = m.m20 >> 2, m21 = m.m21 >> 2, m22 = m.m22 >> 2, m23 = m.m23;
 +
-+        for (int i = 0; i < ps.length; i++) {
-+            Polygon3V p;
-+            Vertex a, b, c;
-+            if (ps[i] instanceof Polygon3V) {
-+                p = (Polygon3V) ps[i];
-+                a = p.a; b = p.b; c = p.c;
-+            } else if (ps[i] instanceof Polygon4V) {
-+                Polygon4V q = (Polygon4V) ps[i];
-+                tri(m, q.a, q.b, q.c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
-+                tri(m, q.a, q.c, q.d, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
-+                continue;
-+            } else continue;
-+            tri(m, a, b, c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
-+        }
++            for (int i = 0; i < ps.length; i++) {
++                Polygon3V p;
++                Vertex a, b, c;
++                if (ps[i] instanceof Polygon3V) {
++                    p = (Polygon3V) ps[i];
++                    a = p.a; b = p.b; c = p.c;
++                } else if (ps[i] instanceof Polygon4V) {
++                    Polygon4V q = (Polygon4V) ps[i];
++                    tri(m, q.a, q.b, q.c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
++                    tri(m, q.a, q.c, q.d, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
++                    continue;
++                } else continue;
++                tri(m, a, b, c, fp, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23);
++            }
++        } catch (Throwable t) { /* тень не должна ронять игру */ }
 +    }
 +
 +    static void tri(Matrix m, Vertex a, Vertex b, Vertex c,
 +            int fp, int m00, int m01, int m02, int m03,
 +            int m10, int m11, int m12, int m13,
 +            int m20, int m21, int m22, int m23) {
++        if (a == null || b == null || c == null) return;
 +        // world coords
 +        long ax = ((long) a.x * m00 + (long) a.y * m01 + (long) a.z * m02 >> fp) + m03;
 +        long ay = ((long) a.x * m10 + (long) a.y * m11 + (long) a.z * m12 >> fp) + m13;

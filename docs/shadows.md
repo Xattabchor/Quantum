@@ -59,6 +59,18 @@ rgb[x1] = (((shres&0xFF00FF)*shs)&0xFF00FF00 | ((shres&0x00FF00)*shs)&0x00FF0000
   база пола ~30–40% кадра → **итого ~10–12% кадра** (в озвученном бюджете
   15–25% для +PCF 2×2).
 
+## Страховки (после починки вылета)
+
+- Весь теневой проход GameScreen обёрнут в `try/catch(Throwable)` — при любом
+  сбое тени один раз выключаются (`enabled=false`), игра продолжается.
+- `ShadowMap.raster()` — свой `try/catch(Throwable)` + null-guards
+  (`mesh/getMesh/getPolygons/вертексы/character`).
+- `ShadowMap.setSize()` приводит размер к степени двойки (иначе битовые маски
+  лукапа уходят за пределы `cov[]`).
+- Разбор ключей LevelLoader — в `try/catch`, при сбое тени выключены.
+- Формат классов jar = 49/47-смесь, идентично рабочим Quantum_dmode14.jar
+  (major 49 у пересобранных — так же, как в рабочих сборках).
+
 ## Что НЕ покрыто (лимиты)
 
 - **BigZombie** (extends Bot) — не является NPC, проходом глубины не
@@ -90,6 +102,8 @@ origin+9 патчей). Оба jar: `Quantum_shadow.jar` (полный, 156 кл
 ## Проверено
 
 - javac EXIT 0 (все 5 файлов + ShadowMap).
-- zipfile-верификация обоих jar: 10/10 ключевых классов, ShadowMap.class 6114 B.
+- zipfile-верификация обоих jar: 6/6 ключевых классов, zip цел (testzip OK).
+- Юнит-смоук под JVM: begin/tri (вкл. вырожденный)/finish/raster(null) +
+  загрузка и инициализация 10 ключевых классов — PASS.
 - Прототип `scripts/shadow_proto.py` → `shadow_proto.png`/`shadow_proto_map.png`
   — мягкие тени вдоль света, без блочности (PCF+blur), только на полу.

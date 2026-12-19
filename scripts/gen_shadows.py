@@ -257,17 +257,22 @@ a = "            code.Gameplay.Map.BlinkLight.tick();"
 assert src.count(a) == 1
 hook = a + """
             if(code.Rendering.ShadowMap.enabled) {
-                code.Rendering.ShadowMap.begin(player.getCharacter().getTransform().m03,
-                        player.getCharacter().getTransform().m13, player.getCharacter().getTransform().m23);
-                java.util.Vector shobjs = Main.updateOnlyNear ? scene.getHouse().getNearObjects(player.getPart()) : scene.getHouse().getObjects();
-                for(int shi = 0; shi < shobjs.size(); shi++) {
-                    Object sho = shobjs.elementAt(shi);
-                    if(sho instanceof code.AI.NPC) {
-                        code.AI.NPC shn = (code.AI.NPC) sho;
-                        if(shn.meshImage != null) code.Rendering.ShadowMap.raster(shn.meshImage, shn.getCharacter().getTransform());
+                try {
+                    if(player.getCharacter() != null && scene.getHouse() != null) {
+                        code.Rendering.ShadowMap.begin(player.getCharacter().getTransform().m03,
+                                player.getCharacter().getTransform().m13, player.getCharacter().getTransform().m23);
+                        java.util.Vector shobjs = Main.updateOnlyNear ? scene.getHouse().getNearObjects(player.getPart()) : scene.getHouse().getObjects();
+                        for(int shi = 0; shi < shobjs.size(); shi++) {
+                            Object sho = shobjs.elementAt(shi);
+                            if(sho instanceof code.AI.NPC) {
+                                code.AI.NPC shn = (code.AI.NPC) sho;
+                                if(shn.meshImage != null && shn.getCharacter() != null)
+                                    code.Rendering.ShadowMap.raster(shn.meshImage, shn.getCharacter().getTransform());
+                            }
+                        }
+                        code.Rendering.ShadowMap.finish();
                     }
-                }
-                code.Rendering.ShadowMap.finish();
+                } catch (Throwable t) { code.Rendering.ShadowMap.enabled = false; }
             }"""
 src = src.replace(a, hook)
 open(p, "w", encoding="latin-1").write(src)
@@ -279,8 +284,10 @@ src = open(p, encoding="latin-1").read()
 a = '        String postStr = getString("POST", lvl, setting); // post-frame effect'
 assert src.count(a) == 1
 src = src.replace(a, a + """
-        code.Rendering.ShadowMap.enabled = getInt("SHADOWMAP", lvl, setting, 0) != 0;
-        if(code.Rendering.ShadowMap.enabled) code.Rendering.ShadowMap.setSize(getInt("SHADOWMAP_SIZE", lvl, setting, 64));""")
+        try {
+            code.Rendering.ShadowMap.enabled = getInt("SHADOWMAP", lvl, setting, 0) != 0;
+            if(code.Rendering.ShadowMap.enabled) code.Rendering.ShadowMap.setSize(getInt("SHADOWMAP_SIZE", lvl, setting, 64));
+        } catch (Throwable t) { code.Rendering.ShadowMap.enabled = false; }""")
 open(p, "w", encoding="latin-1").write(src)
 print("LevelLoader OK: SHADOWMAP keys")
 
