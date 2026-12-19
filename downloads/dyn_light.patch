@@ -1,0 +1,464 @@
+diff -urN a/src/code/AI/NPC.java b/src/code/AI/NPC.java
+--- a/src/code/AI/NPC.java	2026-12-19 06:18:23.138144012 +0000
++++ b/src/code/AI/NPC.java	2026-12-19 06:13:42.780199886 +0000
+@@ -136,6 +136,21 @@
+         boundingBox = null;
+     }
+ 
++    public int dynLight = 0;
++
++    private final int sceneLight() {
++        code.Rendering.RenderObject fp = character.oldFloorPoly;
++        if(fp instanceof code.Rendering.Meshes.LightedPolygon4V) {
++            code.Rendering.Meshes.LightedPolygon4V p = (code.Rendering.Meshes.LightedPolygon4V) fp;
++            return (p.la + p.lb + p.lc + p.ld) >> 2;
++        }
++        if(fp instanceof code.Rendering.Meshes.LightedPolygon3V) {
++            code.Rendering.Meshes.LightedPolygon3V p = (code.Rendering.Meshes.LightedPolygon3V) fp;
++            return (p.la + p.lb + p.lc) / 3;
++        }
++        return 255;
++    }
++
+     public final boolean checkVisiblity(DirectX7 g3d, int x, int y, int z, int x1, int y1, int x2, int y2) {
+ 
+         if (boundingBox != null) {
+@@ -170,6 +185,7 @@
+ 
+             meshImage.setMatrix(fmat);
+             meshImage.setTexture(mt);
++            if(dynLight != 0) meshImage.shade = sceneLight();
+             g3d.addRenderObject(meshImage, x1, y1, x2, y2);
+             if(code.Rendering.DirectX7.nightVision == 2 && nightCount < nightSeenImg.length) {
+                 nightSeenImg[nightCount] = meshImage;
+diff -urN a/src/code/Gameplay/LevelLoader.java b/src/code/Gameplay/LevelLoader.java
+--- a/src/code/Gameplay/LevelLoader.java	2026-12-19 06:18:23.150144095 +0000
++++ b/src/code/Gameplay/LevelLoader.java	2026-12-19 06:13:42.780199886 +0000
+@@ -1190,6 +1190,10 @@
+         if (!str.equals("NULL")) meim = Asset.getMeshImageDynamic(str, scale, scale, scale);
+         
+         NPC t = new NPC(new Vector3D(ps[0], ps[1], ps[2]), meim, hp, mt);
++        t.dynLight = getInt("DYN_LIGHT", obj, Main.settings, key, 0);
++        if (t.dynLight != 0 && mt != null) {
++            for (int di = 0; di < mt.textures.length; di++) mt.textures[di].drawmode = 41;
++        }
+         
+         String mode = getString("MODE", obj, Main.settings, key, "NULL");
+         String fog = getString("FOG", obj, Main.settings, key, "NULL");
+diff -urN a/src/code/Rendering/DirectX7.java b/src/code/Rendering/DirectX7.java
+--- a/src/code/Rendering/DirectX7.java	2026-12-19 06:18:23.138144012 +0000
++++ b/src/code/Rendering/DirectX7.java	2026-12-19 06:13:42.780199886 +0000
+@@ -20,6 +20,7 @@
+    public static int flashIntensity = 0;
+    /** Night vision while aiming (weapon NIGHT key): 0 off, 1 scope, 2 thermal. */
+    public static int nightVision = 0;
++   public static int curShade = 255;
+    public static int drDist = 30000000;
+    public static int waterDistance = 10000;
+    public static byte standartDrawmode = 0;
+diff -urN a/src/code/Rendering/Meshes/MeshImage.java b/src/code/Rendering/Meshes/MeshImage.java
+--- a/src/code/Rendering/Meshes/MeshImage.java	2026-05-01 10:47:22.000000000 +0000
++++ b/src/code/Rendering/Meshes/MeshImage.java	2026-12-19 06:13:14.412003189 +0000
+@@ -26,6 +26,7 @@
+     private int meshRadius;
+     private int x1,y1,x2,y2;
+     private int frame=0;
++    public int shade = 255;
+ 
+ 
+     public MeshImage(Mesh mesh, Morphing animation) {
+@@ -106,6 +107,7 @@
+         
+         g3d.transformAndProjectVertices(mesh, matrix);
+         if(tex!=null) mesh.setTexture(tex);
++        DirectX7.curShade = shade;
+         mesh.render(g3d, x1, y1, x2, y2);
+     }
+     
+@@ -118,6 +120,7 @@
+         
+         g3d.transformAndProjectVertices(mesh, matrix);
+         if(this.tex!=null) mesh.setTexture(tex);
++        DirectX7.curShade = shade;
+         mesh.render(g3d, x1, y1, x2, y2);
+     }
+ 
+diff -urN a/src/code/Rendering/TexturingAffine.java b/src/code/Rendering/TexturingAffine.java
+--- a/src/code/Rendering/TexturingAffine.java	2026-12-19 06:18:23.146144067 +0000
++++ b/src/code/Rendering/TexturingAffine.java	2026-12-19 06:17:58.797975185 +0000
+@@ -249,6 +249,10 @@
+     paintAffine_bump(g3d,texture,a,au,av,b,bu,bv,c,cu,cv);
+     break;
+ }
++case 41:{
++    paintAffine_shade(g3d,texture,a,au,av,b,bu,bv,c,cu,cv);
++    break;
++}
+ case 8:{
+     paintFill(g3d,a,b,c,texture,au,av);
+     break;
+@@ -464,7 +468,7 @@
+ 
+ */
+ 
+-static final void paintAffine_0(DirectX7 g3d, Texture texture,
++static final void paintAffine_shade(DirectX7 g3d, Texture texture,
+             Vertex a, int au, int av,
+             Vertex b, int bu, int bv,
+             Vertex c, int cu, int cv) {
+@@ -603,7 +607,7 @@
+             x2 += tempI; //до куда рисовать в массив
+             u -= du; v -= dv;
+             
+-            line_0(x1, x2, rgb, tex, lengthBIT, widthBIT, u, v,  du, dv);
++            line_shade(x1, x2, rgb, tex, lengthBIT, widthBIT, u, v,  du, dv);
+             
+ }
+ 
+@@ -633,6 +637,156 @@
+ 
+ 
+ 
++
++static final void paintAffine_0(DirectX7 g3d, Texture texture,
++            Vertex a, int au, int av,
++            Vertex b, int bu, int bv,
++            Vertex c, int cu, int cv) {
++
++
++
++    //----------------------------
++    //|          A               |
++    //|        ****              |
++    //|      *******             |
++    //|    **********            |
++    //|  B************           |
++    //|     ***********          |
++    //|        *********         |
++    //|-----------@@@@@@@--------|
++    //|              *****       |
++    //|                 ***      |
++    //|                    C     |
++    //----------------------------
++
++        //��������� �������
++        if(b.sy < a.sy) {
++            Vertex t = a; a = b; b = t;
++            int tb = au; au = bu; bu = tb;
++            tb = av; av = bv; bv = tb;
++        }
++        if(c.sy < a.sy) {
++            Vertex t = c; c = a; a = t;
++            int tb = cu; cu = au; au = tb;
++            tb = cv; cv = av; av = tb;
++        }
++        if(c.sy < b.sy) {
++            Vertex t = b; b = c; c = t;
++            int tb = bu; bu = cu; cu = tb;
++            tb = bv; bv = cv; cv = tb;
++        }
++        if(a.sy == c.sy) return;
++
++        final int[] tex = texture.rImg.img;
++        final int lengthBIT = tex.length-1;
++        final int widthBIT = texture.rImg.widthBIT;
++        final int[] rgb = g3d.display; //�������
++        int x1, x2, u, v, tempI;
++        int col;
++        tempI = c.sy-a.sy;
++
++        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
++        final int du_start = ((cu - au)<<fp) / tempI; //
++        final int dv_start = ((cv - av)<<fp) / tempI;//
++
++        int dx_end=0, du_end=0, dv_end=0; // ����������
++        if(b.sy != a.sy) {
++            tempI = b.sy-a.sy;
++
++            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
++            du_end = ((bu - au)<<fp) / tempI;
++            dv_end = ((bv - av)<<fp) / tempI;
++        }
++
++
++        tempI = b.sy - a.sy;
++        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
++        int u_start = (au<<fp) + du_start * tempI; //
++        int v_start = (av<<fp) + dv_start * tempI;//
++
++        int x_end = b.sx<<fpPosition; //����� �����
++        int u_end = bu<<fp;  //
++        int v_end = bv<<fp; //
++
++        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
++        if(tempI == 0) return;         //
++        final int du = (u_start-u_end)/tempI; //
++        final int dv = (v_start-v_end)/tempI; //
++        
++
++
++        x_end = x_start = a.sx<<fpPosition;
++        u_end = u_start = au<<fp;
++        v_end = v_start = av<<fp;
++
++
++        int y_start = a.sy; //������� �� Y �� �������
++        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
++
++for(;y_start<y_end; y_start++,
++                x_start += dx_start,
++                u_start += du_start,
++                v_start += dv_start,
++
++                x_end += dx_end,
++                u_end += du_end,
++                v_end += dv_end) { //рисуем все горизонтальные линии
++
++            if(y_start == b.sy) {
++                if(c.sy == b.sy) return;
++                tempI = b.sy - a.sy;
++                x_start = (a.sx<<fpPosition) + dx_start * tempI; //начало линии
++                u_start = (au<<fp) + du_start * tempI; //
++                v_start = (av<<fp) + dv_start * tempI;//
++                x_end = b.sx<<fpPosition; //
++                u_end = bu<<fp; //
++                v_end = bv<<fp;//конец линии
++                tempI = c.sy - b.sy;                  //
++                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
++                du_end = ((cu - bu)<<fp) / tempI;   //
++                dv_end = ((cv - bv)<<fp) / tempI;  //прищения для конца линии
++            }
++
++            if(y_start<0) continue;
++
++            if (x_start > x_end) {
++                //tempI = x_end & FPPosition;
++                x1 = x_end >> fpPosition;
++                u = u_end;
++                v = v_end;
++                x2 = x_start >> fpPosition;
++            } else {
++                //tempI = x_start & FPPosition;
++                x1 = x_start >> fpPosition;
++                u = u_start;
++                v = v_start;
++                x2 = x_end >> fpPosition;
++            }
++
++            if(x1 < 0) {
++                u -= du*x1;
++                v -= dv*x1;
++                x1 = 0;
++            }
++
++
++            if(x2 > g3d.width) x2 = g3d.width;
++
++            tempI = g3d.width * y_start;
++            x1 += tempI; //от куда рисовать в массиве
++            x2 += tempI; //до куда рисовать в массив
++            u -= du; v -= dv;
++            
++            line_0(x1, x2, rgb, tex, lengthBIT, widthBIT, u, v,  du, dv);
++            
++}
++
++}
++
++
++
++
++
+ static final void paintAffine_haze(DirectX7 g3d, Texture texture,
+             Vertex a, int au, int av,
+             Vertex b, int bu, int bv,
+@@ -929,6 +1083,21 @@
+ 
+     
+ 
++private static final void line_shade(
++        int x1,int x2,
++        int[] rgb,
++        int[] tex,int lengthBIT,int widthBIT,
++        int u,int v,
++        int du,int dv){
++final int s = DirectX7.curShade;
++while(x1 < x2) {
++int col;
++if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT])!= 0) 
++    rgb[x1]= (((col & 0xFF00FF) * s) & 0xFF00FF00 | ((col & 0x00FF00) * s) & 0x00FF0000) >>> 8;
++x1++;
++}
++}
++
+     public static void line_0(int x1, final int x2,
+             final int[] rgb, final int[] tex, final int lengthBIT, final int widthBIT, 
+             int u, int v, final int du, final int dv) {
+diff -urN a/src/code/Rendering/TexturingPers.java b/src/code/Rendering/TexturingPers.java
+--- a/src/code/Rendering/TexturingPers.java	2026-12-19 06:18:23.146144067 +0000
++++ b/src/code/Rendering/TexturingPers.java	2026-12-19 06:16:13.569245486 +0000
+@@ -685,6 +685,16 @@
+                             dwz, duz, dvz, fogc, q);
+                     break;
+                 }
++                case 41: {
++                    paintMiniTrianglePers_shade(g3d, texture, y_start, y_end,
++                            x_start, wz_start, uz_start, vz_start,
++                            x_end, wz_end, uz_end, vz_end,
++                            dx_start, dwz_start, duz_start, dvz_start,
++                            dx_end, dwz_end, duz_end, dvz_end,
++                            dwz, duz, dvz, fogc, q);
++                    break;
++                }
++
+                 case 38: {
+                     paintMiniTrianglePers_bump(g3d, texture, y_start, y_end,
+                             x_start, wz_start, uz_start, vz_start,
+@@ -1092,6 +1102,16 @@
+                         dwz, duz, dvz, fogc, q);
+                 break;
+             }
++            case 41: {
++                paintMiniTrianglePers_shade(g3d, texture, y_start, y_end,
++                        x_start, wz_start, uz_start, vz_start,
++                        x_end, wz_end, uz_end, vz_end,
++                        dx_start, dwz_start, duz_start, dvz_start,
++                        dx_end, dwz_end, duz_end, dvz_end,
++                        dwz, duz, dvz, fogc, q);
++                break;
++            }
++
+             case 38: {
+                 paintMiniTrianglePers_bump(g3d, texture, y_start, y_end,
+                         x_start, wz_start, uz_start, vz_start,
+@@ -1137,7 +1157,129 @@
+ 
+     
+ 
+-    static final void paintMiniTrianglePers_0(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
++    static final void paintMiniTrianglePers_shade(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
++            int x_start, int wz_start, int uz_start, int vz_start,
++            int x_end, int wz_end, int uz_end, int vz_end,
++            final int dx_start,final int dwz_start,final int duz_start,final int dvz_start,
++            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
++            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
++
++        if(sz2>999) {
++            TexturingFloors.paintFloor(g3d, texture, y_start, y_end,
++                    x_start, wz_start, uz_start, vz_start,
++                    x_end, wz_end, uz_end, vz_end,
++                    dx_start, dwz_start, duz_start, dvz_start,
++                    dx_end, dwz_end, duz_end, dvz_end,
++                    dwz, duz, dvz,fogc,sz2);
++            return;
++        }
++            
++        final int[] tex = texture.rImg.img;
++        final int lengthBIT = tex.length-1;
++        final int widthBIT = texture.rImg.widthBIT;
++        final int[] rgb = g3d.display; //�������
++
++        int tempI;
++        long subtexel_a, subtexel_b;
++        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
++        int x1, x2, length;
++        int u, v, du, dv;
++        final int duz4=duz*sz2;
++        final int dvz4=dvz*sz2;
++        final int dwz4=dwz*sz2;
++        //int uz_2, vz_2, wz_2;
++        //int u_2, v_2; //����� �����
++        int col;
++        final int s = DirectX7.curShade;
++        int lineEnd;
++        int sz21 = sz2+1;
++        int du2, dv2;
++
++        for (int y = y_start; y < y_end;x_start += dx_start,
++            wz_start += dwz_start,
++            uz_start += duz_start,
++            vz_start += dvz_start,
++
++            x_end += dx_end,
++            wz_end += dwz_end,
++            uz_end += duz_end,
++            vz_end += dvz_end,
++            y++
++            ) {
++            
++            x1 = x_start; x2 = x_end;
++            uz_a = uz_start; uz_b = uz_end;
++            vz_a = vz_start; vz_b = vz_end;
++            wz_a = wz_start; wz_b = wz_end;
++
++            subtexel_a = x1%FP;
++            subtexel_b = x2%FP;
++
++            uz_a -= (duz * subtexel_a) >> fp;//
++            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
++            wz_a -= (dwz * subtexel_a) >> fp;//
++
++            uz_b -= (duz * subtexel_b) >> fp;//
++            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
++            wz_b -= (dwz * subtexel_b) >> fp;//
++
++            x1 >>=fp;
++            x2 >>=fp;
++
++            if(x1<0) {
++                uz_a -= duz*x1;
++                vz_a -= dvz*x1;
++                wz_a -= dwz*x1;
++                x1 = 0;
++            }
++            if(x2>g3d.width) {
++                x2 -= g3d.width;
++                uz_b -= duz*x2;
++                vz_b -= dvz*x2;
++                wz_b -= dwz*x2;
++                x2 = g3d.width;
++            }
++            if(wz_a == 0 || wz_b == 0) return;
++            tempI = y*g3d.width;
++            x1 += tempI;
++            x2 += tempI;
++            length = x2 - x1;
++
++
++            
++            u = (int) (((long) uz_a << fp) / wz_a);
++            v = (int) (((long) vz_a << fp) / wz_a);
++
++            
++            while(length>0) {
++                if(length >= sz2) {
++                    lineEnd = x1 + sz2;
++                    du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz21);
++                    dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz21);
++                    length -= sz2;
++                } else {
++                    lineEnd = x2;
++                    du = ((int) (((long) uz_b << fp) / wz_b) - u) / length;
++                    dv = ((int) (((long) vz_b << fp) / wz_b) - v) / length;
++                    length = 0;
++                }
++                
++                du2 = du<<1; dv2 = dv<<1;
++                
++                while(x1<lineEnd)
++                {
++                if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1]= (((col & 0xFF00FF) * s) & 0xFF00FF00 | ((col & 0x00FF00) * s) & 0x00FF0000) >>> 8;
++                x1++;
++                }
++                
++            }
++
++        }
++    }
++
++
++
++static final void paintMiniTrianglePers_0(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+             int x_start, int wz_start, int uz_start, int vz_start,
+             int x_end, int wz_end, int uz_end, int vz_end,
+             final int dx_start,final int dwz_start,final int duz_start,final int dvz_start,

@@ -43,6 +43,7 @@ PATCHES = [
     os.path.join(ROOT, 'downloads', 'blend_extra.patch'),
     os.path.join(ROOT, 'downloads', 'geo_shaders.patch'),
     os.path.join(ROOT, 'downloads', 'post_effects.patch'),
+    os.path.join(ROOT, 'downloads', 'dyn_light.patch'),
 ]
 
 
