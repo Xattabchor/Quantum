@@ -171,7 +171,7 @@ public final class NPC extends Bot {
             meshImage.setMatrix(fmat);
             meshImage.setTexture(mt);
             g3d.addRenderObject(meshImage, x1, y1, x2, y2);
-            if(code.Rendering.DirectX7.nightVision && nightCount < nightSeenImg.length) {
+            if(code.Rendering.DirectX7.nightVision == 2 && nightCount < nightSeenImg.length) {
                 nightSeenImg[nightCount] = meshImage;
                 nightSeenTex[nightCount] = mt;
                 nightCount++;

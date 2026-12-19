@@ -75,8 +75,8 @@ public final class Weapon {
     public boolean centreAlign = false;
     
     public boolean shootLight=true;
-    // NIGHT key: thermal vision (NPC glow through walls) while aiming
-    public boolean nightVision = false;
+    // NIGHT key: 0 off, 1 night scope (green screen), 2 thermal (NPC through walls)
+    public int nightVision = 0;
     
     public int playerPose = 0;
 	

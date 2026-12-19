@@ -18,8 +18,8 @@ public final class DirectX7 {
    public static int fDist = 1;
    /** Sky lightning flash, 0..255. Set per frame by GameScreen. */
    public static int flashIntensity = 0;
-   /** Thermal vision while aiming (weapon NIGHT key). */
-   public static boolean nightVision = false;
+   /** Night vision while aiming (weapon NIGHT key): 0 off, 1 scope, 2 thermal. */
+   public static int nightVision = 0;
    public static int drDist = 30000000;
    public static int waterDistance = 10000;
    public static byte standartDrawmode = 0;

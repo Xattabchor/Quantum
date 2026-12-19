@@ -4,8 +4,8 @@
      public boolean centreAlign = false;
      
      public boolean shootLight=true;
-+    // NIGHT key: thermal vision (NPC glow through walls) while aiming
-+    public boolean nightVision = false;
++    // NIGHT key: 0 off, 1 night scope (green screen), 2 thermal (NPC through walls)
++    public int nightVision = 0;
      
      public int playerPose = 0;
  	
@@ -15,7 +15,7 @@
  
                  wp.leftHand = obj.getInt("LEFT_HAND", wp.leftHand?1:0) == 1;
                  wp.shootLight = obj.getInt("SHOOT_LIGHT", wp.shootLight?1:0) == 1;
-+                wp.nightVision = obj.getInt("NIGHT", 0) == 1;
++                wp.nightVision = obj.getInt("NIGHT", 0);
  
                  String str = obj.get("ZOOM");
                  if(str != null) {
@@ -38,7 +38,7 @@
              meshImage.setMatrix(fmat);
              meshImage.setTexture(mt);
              g3d.addRenderObject(meshImage, x1, y1, x2, y2);
-+            if(code.Rendering.DirectX7.nightVision && nightCount < nightSeenImg.length) {
++            if(code.Rendering.DirectX7.nightVision == 2 && nightCount < nightSeenImg.length) {
 +                nightSeenImg[nightCount] = meshImage;
 +                nightSeenTex[nightCount] = mt;
 +                nightCount++;
@@ -52,27 +52,45 @@
     public static int fDist = 1;
     /** Sky lightning flash, 0..255. Set per frame by GameScreen. */
     public static int flashIntensity = 0;
-+   /** Thermal vision while aiming (weapon NIGHT key). */
-+   public static boolean nightVision = false;
++   /** Night vision while aiming (weapon NIGHT key): 0 off, 1 scope, 2 thermal. */
++   public static int nightVision = 0;
     public static int drDist = 30000000;
     public static int waterDistance = 10000;
     public static byte standartDrawmode = 0;
 --- a/src/code/Gameplay/GameScreen.java
 +++ b/src/code/Gameplay/GameScreen.java
-@@ -373,6 +373,8 @@
+@@ -226,6 +226,17 @@
+ 
+     }
+ 
++    // night scope (weapon NIGHT=1): bright green view of the 3D frame
++    private static void applyNightVision(int[] scr) {
++        for(int i = 0; i < scr.length; i++) {
++            int c = scr[i];
++            int y = (((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF)) * 85 >> 10;
++            y += y >> 1;
++            if(y > 255) y = 255;
++            scr[i] = ((y >> 2) << 16) | (y << 8) | (y >> 2);
++        }
++    }
++
+     private void applyVignette(int[] scr) {
+         int size = Math.min(scr.length, vignette.length);
+         int i = 0;
+@@ -373,6 +384,8 @@
          int partsCount = 1;
          Weapon weapon = null;
          if(player != null && player.arsenal != null) weapon = player.arsenal.currentWeapon();
-+        code.Rendering.DirectX7.nightVision = player != null && player.zoom && weapon != null && weapon.nightVision;
++        code.Rendering.DirectX7.nightVision = (player != null && player.zoom && weapon != null) ? weapon.nightVision : 0;
 +        code.AI.NPC.nightCount = 0;
          try {
              if(weapon != null) {
                  if(weapon.hasZoom == false) player.zoom = false;
-@@ -442,6 +444,21 @@
+@@ -442,6 +455,23 @@
                  wg.lightingEffect(g3d, cam != null ? cam.currentRotX : player.rotateX);
              }
  
-+            if(code.Rendering.DirectX7.nightVision && code.AI.NPC.nightCount > 0) {
++            if(code.Rendering.DirectX7.nightVision == 2 && code.AI.NPC.nightCount > 0) {
 +                for(int ni = 0; ni < code.AI.NPC.nightCount; ni++) {
 +                    code.Rendering.Meshes.MeshImage nimg = code.AI.NPC.nightSeenImg[ni];
 +                    code.Rendering.MultyTexture nmt = code.AI.NPC.nightSeenTex[ni];
@@ -86,6 +104,8 @@
 +                    for(int j = 0; j < ntex; j++) nmt.textures[j].drawmode = code.AI.NPC.nightTmp[j];
 +                }
 +            }
++
++            if(code.Rendering.DirectX7.nightVision == 1) applyNightVision(g3d.getDisplay());
 +
              if(vignette != null) applyVignette(g3d.getDisplay()); //maybe i should remove all these vignette stuff?
          } catch (Exception ext) {

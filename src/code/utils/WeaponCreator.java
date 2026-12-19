@@ -68,7 +68,7 @@ public class WeaponCreator {
 
                 wp.leftHand = obj.getInt("LEFT_HAND", wp.leftHand?1:0) == 1;
                 wp.shootLight = obj.getInt("SHOOT_LIGHT", wp.shootLight?1:0) == 1;
-                wp.nightVision = obj.getInt("NIGHT", 0) == 1;
+                wp.nightVision = obj.getInt("NIGHT", 0);
 
                 String str = obj.get("ZOOM");
                 if(str != null) {

@@ -226,6 +226,17 @@ public final class GameScreen extends MyCanvas {
 
     }
 
+    // night scope (weapon NIGHT=1): bright green view of the 3D frame
+    private static void applyNightVision(int[] scr) {
+        for(int i = 0; i < scr.length; i++) {
+            int c = scr[i];
+            int y = (((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF)) * 85 >> 10;
+            y += y >> 1;
+            if(y > 255) y = 255;
+            scr[i] = ((y >> 2) << 16) | (y << 8) | (y >> 2);
+        }
+    }
+
     private void applyVignette(int[] scr) {
         int size = Math.min(scr.length, vignette.length);
         int i = 0;
@@ -373,7 +384,7 @@ public final class GameScreen extends MyCanvas {
         int partsCount = 1;
         Weapon weapon = null;
         if(player != null && player.arsenal != null) weapon = player.arsenal.currentWeapon();
-        code.Rendering.DirectX7.nightVision = player != null && player.zoom && weapon != null && weapon.nightVision;
+        code.Rendering.DirectX7.nightVision = (player != null && player.zoom && weapon != null) ? weapon.nightVision : 0;
         code.AI.NPC.nightCount = 0;
         try {
             if(weapon != null) {
@@ -444,7 +455,7 @@ public final class GameScreen extends MyCanvas {
                 wg.lightingEffect(g3d, cam != null ? cam.currentRotX : player.rotateX);
             }
 
-            if(code.Rendering.DirectX7.nightVision && code.AI.NPC.nightCount > 0) {
+            if(code.Rendering.DirectX7.nightVision == 2 && code.AI.NPC.nightCount > 0) {
                 for(int ni = 0; ni < code.AI.NPC.nightCount; ni++) {
                     code.Rendering.Meshes.MeshImage nimg = code.AI.NPC.nightSeenImg[ni];
                     code.Rendering.MultyTexture nmt = code.AI.NPC.nightSeenTex[ni];
@@ -458,6 +469,8 @@ public final class GameScreen extends MyCanvas {
                     for(int j = 0; j < ntex; j++) nmt.textures[j].drawmode = code.AI.NPC.nightTmp[j];
                 }
             }
+
+            if(code.Rendering.DirectX7.nightVision == 1) applyNightVision(g3d.getDisplay());
 
             if(vignette != null) applyVignette(g3d.getDisplay()); //maybe i should remove all these vignette stuff?
         } catch (Exception ext) {
