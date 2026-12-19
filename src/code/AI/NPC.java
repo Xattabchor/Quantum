@@ -51,6 +51,12 @@ public final class NPC extends Bot {
 
     public MeshImage meshImage;
 
+    // thermal pass (weapon NIGHT key): seen NPC meshes for the second pass
+    public static MeshImage[] nightSeenImg = new MeshImage[8];
+    public static MultyTexture[] nightSeenTex = new MultyTexture[8];
+    public static int nightCount = 0;
+    public static byte[] nightTmp = new byte[256];
+
     public int[] toAttack;
     public int[] toFollow;
     
@@ -165,6 +171,11 @@ public final class NPC extends Bot {
             meshImage.setMatrix(fmat);
             meshImage.setTexture(mt);
             g3d.addRenderObject(meshImage, x1, y1, x2, y2);
+            if(code.Rendering.DirectX7.nightVision && nightCount < nightSeenImg.length) {
+                nightSeenImg[nightCount] = meshImage;
+                nightSeenTex[nightCount] = mt;
+                nightCount++;
+            }
             meshImage.sz += character.getRadius();
             if (character.oldFloorPoly != null && character.oldFloorPoly.sz > meshImage.sz) character.oldFloorPoly.sz = meshImage.sz - 1;
         } else {
@@ -236,33 +247,6 @@ public final class NPC extends Bot {
         if(currentSprite != null) currentSprite.animationBegin = System.currentTimeMillis();
     }
 
-    // Enemy and follower used to scan the same House list independently.
-    // Keep independent minima/first-tie winners in one allocation-free pass.
-    private void findTargets(Vector objs) {
-        enemy = follower = null;
-        long enemyDistance = Long.MAX_VALUE, followerDistance = Long.MAX_VALUE;
-        Matrix observer = character.getTransform();
-        long look = 0;
-        boolean lookReady = false;
-        for(int i = 0; i < objs.size(); i++) {
-            Object value = objs.elementAt(i);
-            if(!(value instanceof GameObject)) continue;
-            GameObject obj = (GameObject)value;
-            if(obj == this || obj.isDead() || !(obj instanceof Bot || obj instanceof Player)) continue;
-            int fraction = obj instanceof Bot ? ((Bot)obj).fraction : 0;
-            boolean attack = contains(toAttack, fraction), follow = contains(toFollow, fraction);
-            if(!attack && !follow) continue;
-            long distance = character.distance(obj.getCharacter());
-            if((!attack || distance >= enemyDistance) && (!follow || distance >= followerDistance)) continue;
-            if(visiblityCheck && distance >= 6250000L) {
-                if(!lookReady) {look = fovDirection(observer.m02, observer.m22);lookReady = true;}
-                if(!isTargetInFOV(observer, obj.getCharacter().getTransform(), distance, look)) continue;
-            }
-            if(attack && distance < enemyDistance) {enemyDistance = distance;enemy = obj;}
-            if(follow && distance < followerDistance) {followerDistance = distance;follower = obj;}
-        }
-    }
-
     protected final void action(Scene scene) {
         if (System.currentTimeMillis() - lastDamage < damageSleepTime) return;
         
@@ -287,7 +271,7 @@ public final class NPC extends Bot {
             
 			//Find new enemy
             GameObject oldEnemy = enemy;
-            findTargets(objs);
+            enemy = findBot(objs, this, toAttack);
             
 			//Or select a closer enemy from unicalEnemies list
             unicalEnemy_search:
@@ -315,6 +299,8 @@ public final class NPC extends Bot {
                 if(character.distance(enemy.getCharacter()) >= maxEnemyDistance * maxEnemyDistance) 
                     enemy = null;
             }
+            
+            follower = findBot(objs, this, toFollow);
 
             GameObject target = enemy != null ? enemy : follower;
             

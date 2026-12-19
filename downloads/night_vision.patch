@@ -1,0 +1,92 @@
+--- a/src/code/Gameplay/Weapon.java
++++ b/src/code/Gameplay/Weapon.java
+@@ -75,6 +75,8 @@
+     public boolean centreAlign = false;
+     
+     public boolean shootLight=true;
++    // NIGHT key: thermal vision (NPC glow through walls) while aiming
++    public boolean nightVision = false;
+     
+     public int playerPose = 0;
+ 	
+--- a/src/code/utils/WeaponCreator.java
++++ b/src/code/utils/WeaponCreator.java
+@@ -68,6 +68,7 @@
+ 
+                 wp.leftHand = obj.getInt("LEFT_HAND", wp.leftHand?1:0) == 1;
+                 wp.shootLight = obj.getInt("SHOOT_LIGHT", wp.shootLight?1:0) == 1;
++                wp.nightVision = obj.getInt("NIGHT", 0) == 1;
+ 
+                 String str = obj.get("ZOOM");
+                 if(str != null) {
+--- a/src/code/AI/NPC.java
++++ b/src/code/AI/NPC.java
+@@ -51,6 +51,12 @@
+ 
+     public MeshImage meshImage;
+ 
++    // thermal pass (weapon NIGHT key): seen NPC meshes for the second pass
++    public static MeshImage[] nightSeenImg = new MeshImage[8];
++    public static MultyTexture[] nightSeenTex = new MultyTexture[8];
++    public static int nightCount = 0;
++    public static byte[] nightTmp = new byte[256];
++
+     public int[] toAttack;
+     public int[] toFollow;
+     
+@@ -165,6 +171,11 @@
+             meshImage.setMatrix(fmat);
+             meshImage.setTexture(mt);
+             g3d.addRenderObject(meshImage, x1, y1, x2, y2);
++            if(code.Rendering.DirectX7.nightVision && nightCount < nightSeenImg.length) {
++                nightSeenImg[nightCount] = meshImage;
++                nightSeenTex[nightCount] = mt;
++                nightCount++;
++            }
+             meshImage.sz += character.getRadius();
+             if (character.oldFloorPoly != null && character.oldFloorPoly.sz > meshImage.sz) character.oldFloorPoly.sz = meshImage.sz - 1;
+         } else {
+--- a/src/code/Rendering/DirectX7.java
++++ b/src/code/Rendering/DirectX7.java
+@@ -18,6 +18,8 @@
+    public static int fDist = 1;
+    /** Sky lightning flash, 0..255. Set per frame by GameScreen. */
+    public static int flashIntensity = 0;
++   /** Thermal vision while aiming (weapon NIGHT key). */
++   public static boolean nightVision = false;
+    public static int drDist = 30000000;
+    public static int waterDistance = 10000;
+    public static byte standartDrawmode = 0;
+--- a/src/code/Gameplay/GameScreen.java
++++ b/src/code/Gameplay/GameScreen.java
+@@ -373,6 +373,8 @@
+         int partsCount = 1;
+         Weapon weapon = null;
+         if(player != null && player.arsenal != null) weapon = player.arsenal.currentWeapon();
++        code.Rendering.DirectX7.nightVision = player != null && player.zoom && weapon != null && weapon.nightVision;
++        code.AI.NPC.nightCount = 0;
+         try {
+             if(weapon != null) {
+                 if(weapon.hasZoom == false) player.zoom = false;
+@@ -442,6 +444,21 @@
+                 wg.lightingEffect(g3d, cam != null ? cam.currentRotX : player.rotateX);
+             }
+ 
++            if(code.Rendering.DirectX7.nightVision && code.AI.NPC.nightCount > 0) {
++                for(int ni = 0; ni < code.AI.NPC.nightCount; ni++) {
++                    code.Rendering.Meshes.MeshImage nimg = code.AI.NPC.nightSeenImg[ni];
++                    code.Rendering.MultyTexture nmt = code.AI.NPC.nightSeenTex[ni];
++                    int ntex = nmt.textures.length;
++                    if(ntex > code.AI.NPC.nightTmp.length) ntex = code.AI.NPC.nightTmp.length;
++                    for(int j = 0; j < ntex; j++) {
++                        code.AI.NPC.nightTmp[j] = nmt.textures[j].drawmode;
++                        nmt.textures[j].drawmode = 2;
++                    }
++                    nimg.render(g3d, null);
++                    for(int j = 0; j < ntex; j++) nmt.textures[j].drawmode = code.AI.NPC.nightTmp[j];
++                }
++            }
++
+             if(vignette != null) applyVignette(g3d.getDisplay()); //maybe i should remove all these vignette stuff?
+         } catch (Exception ext) {
+             if(DeveloperMenu.debugMode) ext.printStackTrace();

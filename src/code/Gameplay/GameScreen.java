@@ -373,6 +373,8 @@ public final class GameScreen extends MyCanvas {
         int partsCount = 1;
         Weapon weapon = null;
         if(player != null && player.arsenal != null) weapon = player.arsenal.currentWeapon();
+        code.Rendering.DirectX7.nightVision = player != null && player.zoom && weapon != null && weapon.nightVision;
+        code.AI.NPC.nightCount = 0;
         try {
             if(weapon != null) {
                 if(weapon.hasZoom == false) player.zoom = false;
@@ -440,6 +442,21 @@ public final class GameScreen extends MyCanvas {
             if(lighting && !player.character.underRoof && wg != null) {
                 Camera cam = player.getCamera();
                 wg.lightingEffect(g3d, cam != null ? cam.currentRotX : player.rotateX);
+            }
+
+            if(code.Rendering.DirectX7.nightVision && code.AI.NPC.nightCount > 0) {
+                for(int ni = 0; ni < code.AI.NPC.nightCount; ni++) {
+                    code.Rendering.Meshes.MeshImage nimg = code.AI.NPC.nightSeenImg[ni];
+                    code.Rendering.MultyTexture nmt = code.AI.NPC.nightSeenTex[ni];
+                    int ntex = nmt.textures.length;
+                    if(ntex > code.AI.NPC.nightTmp.length) ntex = code.AI.NPC.nightTmp.length;
+                    for(int j = 0; j < ntex; j++) {
+                        code.AI.NPC.nightTmp[j] = nmt.textures[j].drawmode;
+                        nmt.textures[j].drawmode = 2;
+                    }
+                    nimg.render(g3d, null);
+                    for(int j = 0; j < ntex; j++) nmt.textures[j].drawmode = code.AI.NPC.nightTmp[j];
+                }
             }
 
             if(vignette != null) applyVignette(g3d.getDisplay()); //maybe i should remove all these vignette stuff?
