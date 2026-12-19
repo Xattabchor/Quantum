@@ -118,15 +118,17 @@ public class ShadowMap {
         long su = (long) (tx - (smSize >> 1)) * wpt;
         long sv = (long) (ty - (smSize >> 1)) * wpt;
         // P0 = C + right*su + up*sv
-        long p0x = cx + (r0 * su >> 14) + (u0 * sv >> 14);
-        long p0y = cy + (r1 * su >> 14) + (u1 * sv >> 14);
-        long p0z = cz + (r2 * su >> 14) + (u2 * sv >> 14);
-        // t = (planeY - p0y) / l1
-        long num = ((long) planeY - p0y) << 14;
-        long t = l1 != 0 ? num / l1 : 0;
-        // depth = dot(P0 + light*t, light) = dot(P0,light) + t
-        long d = (p0x * l0 + p0y * l1 + p0z * l2) >> 14;
-        return (int) (d + (t >> 14));
+        long p0x = cx + ((r0 * su + u0 * sv) >> 14);
+        long p0y = cy + ((r1 * su + u1 * sv) >> 14);
+        long p0z = cz + ((r2 * su + u2 * sv) >> 14);
+        // луч P0 + unit*t пересекает planeY: t = (planeY - p0y)/unit_y (fp14)
+        long t = 0;
+        if (l1 != 0) t = (((long) planeY - p0y) << 14) / l1;
+        long qx = p0x + ((l0 * t) >> 14);
+        long qz = p0z + ((l2 * t) >> 14);
+        // глубина = расстояние ОТ солнца = dot(C - Q, unit)
+        long d = ((cx - qx) * l0 + (cy - planeY) * l1 + (cz - qz) * l2) >> 14;
+        return (int) d;
     }
 
     /**
@@ -183,13 +185,13 @@ public class ShadowMap {
         int half = smSize >> 1;
         long au = ((r0 * (ax - cx) + r1 * (ay - cy) + r2 * (az - cz)) >> 14) / wpt + half;
         long av = ((u0 * (ax - cx) + u1 * (ay - cy) + u2 * (az - cz)) >> 14) / wpt + half;
-        long ad = (l0 * (ax - cx) + l1 * (ay - cy) + l2 * (az - cz)) >> 14;
+        long ad = (l0 * (cx - ax) + l1 * (cy - ay) + l2 * (cz - az)) >> 14;
         long bu = ((r0 * (bx - cx) + r1 * (by - cy) + r2 * (bz - cz)) >> 14) / wpt + half;
         long bv = ((u0 * (bx - cx) + u1 * (by - cy) + u2 * (bz - cz)) >> 14) / wpt + half;
-        long bd = (l0 * (bx - cx) + l1 * (by - cy) + l2 * (bz - cz)) >> 14;
+        long bd = (l0 * (cx - bx) + l1 * (cy - by) + l2 * (cz - bz)) >> 14;
         long cu = ((r0 * (cxx - cx) + r1 * (cyy - cy) + r2 * (czz - cz)) >> 14) / wpt + half;
         long cv = ((u0 * (cxx - cx) + u1 * (cyy - cy) + u2 * (czz - cz)) >> 14) / wpt + half;
-        long cd = (l0 * (cxx - cx) + l1 * (cyy - cy) + l2 * (czz - cz)) >> 14;
+        long cd = (l0 * (cx - cxx) + l1 * (cy - cyy) + l2 * (cz - czz)) >> 14;
 
         // bbox
         int minx = (int) Math.min(au, Math.min(bu, cu));
