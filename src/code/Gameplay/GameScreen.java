@@ -227,6 +227,99 @@ public final class GameScreen extends MyCanvas {
     }
 
     // night scope (weapon NIGHT=1): bright green view of the 3D frame
+    // POST-frame effects: 0 none, 1 thermal white-hot, 2 thermal red-hot,
+    // 3 scanlines, 4 posterize, 5 sepia, 6 grayscale, 7 red pulse
+    public static int postEffect = 0;
+    private static final int[] POST_LUT_W = new int[256];
+    private static final int[] POST_LUT_R = new int[256];
+
+    static {
+        int[][] ws = { {0, 0, 0}, {32, 32, 48}, {96, 96, 112}, {176, 172, 168}, {255, 255, 255} };
+        int[][] rs = { {0, 0, 0}, {96, 8, 0}, {208, 32, 0}, {255, 128, 16}, {255, 255, 192} };
+        buildPostLut(POST_LUT_W, ws);
+        buildPostLut(POST_LUT_R, rs);
+    }
+
+    private static void buildPostLut(int[] lut, int[][] stops) {
+        int[] xs = {0, 64, 128, 192, 255};
+        for(int s = 0; s < xs.length - 1; s++) {
+            for(int t = xs[s]; t <= xs[s + 1]; t++) {
+                int k = t - xs[s], d = xs[s + 1] - xs[s];
+                int r = stops[s][0] + (stops[s + 1][0] - stops[s][0]) * k / d;
+                int g = stops[s][1] + (stops[s + 1][1] - stops[s][1]) * k / d;
+                int b = stops[s][2] + (stops[s + 1][2] - stops[s][2]) * k / d;
+                lut[t] = (r << 16) | (g << 8) | b;
+            }
+        }
+    }
+
+    private static void applyPostEffect(int[] scr) {
+        int i, c, y, pr, pg, pb, w, h, x, k, t;
+        switch(postEffect) {
+        case 1:
+            for(i = 0; i < scr.length; i++) {
+                c = scr[i];
+                y = (((c >> 16) & 0xFF) * 77 + ((c >> 8) & 0xFF) * 150 + (c & 0xFF) * 29) >> 8;
+                scr[i] = POST_LUT_W[y];
+            }
+            break;
+        case 2:
+            for(i = 0; i < scr.length; i++) {
+                c = scr[i];
+                y = (((c >> 16) & 0xFF) * 77 + ((c >> 8) & 0xFF) * 150 + (c & 0xFF) * 29) >> 8;
+                scr[i] = POST_LUT_R[y];
+            }
+            break;
+        case 3:
+            w = width;
+            if(w <= 0) break;
+            h = scr.length / w;
+            for(y = 0, i = 0; y < h; y++) {
+                if((y & 1) != 0) {
+                    for(x = 0; x < w; x++, i++) scr[i] = (scr[i] >>> 1) & 0x7F7F7F;
+                } else i += w;
+            }
+            break;
+        case 4:
+            for(i = 0; i < scr.length; i++) {
+                c = scr[i] & 0xC0C0C0;
+                scr[i] = c | (c >> 2) | (c >> 4) | (c >> 6);
+            }
+            break;
+        case 5:
+            for(i = 0; i < scr.length; i++) {
+                c = scr[i];
+                y = (((c >> 16) & 0xFF) * 77 + ((c >> 8) & 0xFF) * 150 + (c & 0xFF) * 29) >> 8;
+                pr = (y * 232) >> 8;
+                pg = (y * 200) >> 8;
+                pb = (y * 160) >> 8;
+                scr[i] = (pr << 16) | (pg << 8) | pb;
+            }
+            break;
+        case 6:
+            for(i = 0; i < scr.length; i++) {
+                c = scr[i];
+                y = (((c >> 16) & 0xFF) * 77 + ((c >> 8) & 0xFF) * 150 + (c & 0xFF) * 29) >> 8;
+                scr[i] = (y << 16) | (y << 8) | y;
+            }
+            break;
+        case 7:
+            t = (int)((System.currentTimeMillis() >> 5) & 511);
+            k = (t < 256 ? t : 511 - t) >> 1;
+            for(i = 0; i < scr.length; i++) {
+                c = scr[i];
+                pr = (c >> 16) & 0xFF;
+                pg = (c >> 8) & 0xFF;
+                pb = c & 0xFF;
+                pr = pr + (((255 - pr) * k) >> 8);
+                pg = pg - ((pg * k) >> 8);
+                pb = pb - ((pb * k) >> 8);
+                scr[i] = (pr << 16) | (pg << 8) | pb;
+            }
+            break;
+        }
+    }
+
     private static void applyNightVision(int[] scr) {
         for(int i = 0; i < scr.length; i++) {
             int c = scr[i];
@@ -471,6 +564,7 @@ public final class GameScreen extends MyCanvas {
             }
 
             if(code.Rendering.DirectX7.nightVision == 1) applyNightVision(g3d.getDisplay());
+            if(postEffect != 0) applyPostEffect(g3d.getDisplay());
 
             if(vignette != null) applyVignette(g3d.getDisplay()); //maybe i should remove all these vignette stuff?
         } catch (Exception ext) {

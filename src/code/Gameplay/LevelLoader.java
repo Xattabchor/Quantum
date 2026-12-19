@@ -466,6 +466,22 @@ public class LevelLoader {
         Main.jumpSound = getString("JUMP_SOUND",lvl,setting);
         if (Main.isFootsteps && Main.footsteps != 0 && Main.jumpSound!=null) Asset.getSound(Main.jumpSound);
         
+        String postStr = getString("POST", lvl, setting); // post-frame effect
+        GameScreen.postEffect = 0;
+        if(postStr != null) {
+            postStr = postStr.trim();
+            if(postStr.equalsIgnoreCase("THERMAL")) GameScreen.postEffect = 1;
+            else if(postStr.equalsIgnoreCase("THERMAL_RED")) GameScreen.postEffect = 2;
+            else if(postStr.equalsIgnoreCase("SCANLINES")) GameScreen.postEffect = 3;
+            else if(postStr.equalsIgnoreCase("POSTERIZE")) GameScreen.postEffect = 4;
+            else if(postStr.equalsIgnoreCase("SEPIA")) GameScreen.postEffect = 5;
+            else if(postStr.equalsIgnoreCase("GRAYSCALE")) GameScreen.postEffect = 6;
+            else if(postStr.equalsIgnoreCase("RED_PULSE")) GameScreen.postEffect = 7;
+            else {
+                try { GameScreen.postEffect = Integer.parseInt(postStr); } catch(Exception e) { }
+            }
+        }
+
         gs.levelIni = lvl;
 
         String rev=getString("REVERB",lvl,setting);

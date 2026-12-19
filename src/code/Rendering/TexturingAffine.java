@@ -12,6 +12,19 @@ import code.utils.Main;
 public class TexturingAffine {
     public final static int fp = 12, FP = 1<<fp;
     public final static int fpPosition = 14, FPPosition = 1<<fpPosition;
+
+    public static final byte[] HAZE_SIN = new byte[256];
+    public static int hazeT = 0;
+    static {
+        for(int i = 0; i < 256; i++) {
+            double t = i * Math.PI / 128.0;
+            double x = t <= Math.PI ? t : t - Math.PI;
+            double s = 16 * x * (Math.PI - x) / (5 * Math.PI * Math.PI - 4 * x * (Math.PI - x));
+            if(t > Math.PI) s = -s;
+            HAZE_SIN[i] = (byte)(s * 100);
+        }
+    }
+
     
     public static final void paint(DirectX7 g3d, Texture texture,
             Vertex a, int au, int av,
@@ -24,6 +37,41 @@ public class TexturingAffine {
         if(DeveloperMenu.renderPolygonsOverwrite) {
             TexturingAffine.paintOverwrite(g3d, a, b, c);
             return;
+        }
+        if(fog == 37) hazeT = (int)(System.currentTimeMillis() >> 4);
+        else if(fog == 39) {
+            code.Math.Matrix ic = g3d.invCamera;
+            double nnx = (nx * (long)ic.m00 + ny * (long)ic.m01 + nz * (long)ic.m02) / 16384.0;
+            double nny = (nx * (long)ic.m10 + ny * (long)ic.m11 + nz * (long)ic.m12) / 16384.0;
+            double nnz = (nx * (long)ic.m20 + ny * (long)ic.m21 + nz * (long)ic.m22) / 16384.0;
+            double nl = Math.sqrt(nnx * nnx + nny * nny + nnz * nnz);
+            if(nl < 1.0) nl = 1.0;
+            nnx /= nl; nny /= nl; nnz /= nl;
+            double ex = (a.sx + b.sx + c.sx) / 3 - g3d.centreX;
+            double ey = -((a.sy + b.sy + c.sy) / 3 - g3d.centreY);
+            double ez = -g3d.distX / 2.0;
+            double el = Math.sqrt(ex * ex + ey * ey + ez * ez);
+            if(el < 1.0) el = 1.0;
+            ex /= el; ey /= el; ez /= el;
+            double dd = ex * nnx + ey * nny + ez * nnz;
+            int ru = 128 + (int)((ex - 2 * dd * nnx) * 127);
+            int rv = 128 - (int)((ey - 2 * dd * nny) * 127);
+            if(ru < 0) ru = 0; if(ru > 256) ru = 256;
+            if(rv < 0) rv = 0; if(rv > 256) rv = 256;
+            au = bu = cu = ru;
+            av = bv = cv = rv;
+            fog = 0;
+        } else if(fog == 40) {
+            af = ((af + 32) >> 6) << 6; if(af > 255) af = 255;
+            bf = ((bf + 32) >> 6) << 6; if(bf > 255) bf = 255;
+            cf = ((cf + 32) >> 6) << 6; if(cf > 255) cf = 255;
+            ag = ((ag + 32) >> 6) << 6; if(ag > 255) ag = 255;
+            bg = ((bg + 32) >> 6) << 6; if(bg > 255) bg = 255;
+            cg = ((cg + 32) >> 6) << 6; if(cg > 255) cg = 255;
+            ab = ((ab + 32) >> 6) << 6; if(ab > 255) ab = 255;
+            bb = ((bb + 32) >> 6) << 6; if(bb > 255) bb = 255;
+            cb = ((cb + 32) >> 6) << 6; if(cb > 255) cb = 255;
+            fog = 5;
         }
         if(texture.rImg.alphaMixing == false && texture.drawmode == 4) {
             fog = 0;
@@ -151,6 +199,54 @@ case 25:{
 }
 case 26:{
     paint_softlight(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 27:{
+    paint_exclusion(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 28:{
+    paint_divide(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 29:{
+    paint_reflect(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 30:{
+    paint_vivid(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 31:{
+    paint_linearlight(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 32:{
+    paint_grainext(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 33:{
+    paint_grainmerge(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 34:{
+    paint_hardmix(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 35:{
+    paint_negation(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 36:{
+    paint_average(g3d,texture,a,au,av,b,bu,bv,c,cu,cv,fogc,sz2);
+    break;
+}
+case 37:{
+    paintAffine_haze(g3d,texture,a,au,av,b,bu,bv,c,cu,cv);
+    break;
+}
+case 38:{
+    paintAffine_bump(g3d,texture,a,au,av,b,bu,bv,c,cu,cv);
     break;
 }
 case 8:{
@@ -513,6 +609,325 @@ for(;y_start<y_end; y_start++,
 
 }
 
+
+    public static void line_bump(int x1, final int x2,
+            final int[] rgb, final int[] tex, final int lengthBIT, final int widthBIT, 
+            int u, int v, final int du, final int dv) {
+        int col, col2, u2, v2, r, g, b;
+        while(x1 < x2) {
+            if((col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT]) != 0) {
+                u2 = u + ((((col >> 16) & 0xFF) - 128) << (fp - 4));
+                v2 = v + ((((col >> 8) & 0xFF) - 128) << (fp - 4));
+                col2 = tex[((((v2) >>> fp) << widthBIT) + ((u2) >>> fp)) & lengthBIT];
+                r = ((col >> 16) & 0xFF) + ((col2 >> 16) & 0xFF) - 128;
+                g = ((col >> 8) & 0xFF) + ((col2 >> 8) & 0xFF) - 128;
+                b = (col & 0xFF) + (col2 & 0xFF) - 128;
+                if(r < 0) r = 0; if(r > 255) r = 255;
+                if(g < 0) g = 0; if(g > 255) g = 255;
+                if(b < 0) b = 0; if(b > 255) b = 255;
+                rgb[x1] = (r << 16) | (g << 8) | b;
+            }
+            x1++;
+        }
+    }
+
+
+
+static final void paintAffine_haze(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        int x1, x2, u, v, tempI;
+        int col;
+        tempI = c.sy-a.sy;
+
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy-a.sy;
+
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+        
+
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //рисуем все горизонтальные линии
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //начало линии
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//конец линии
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //прищения для конца линии
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                //tempI = x_end & FPPosition;
+                x1 = x_end >> fpPosition;
+                u = u_end + (HAZE_SIN[(y_start + hazeT) & 255] << (fp - 5));
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                //tempI = x_start & FPPosition;
+                x1 = x_start >> fpPosition;
+                u = u_start + (HAZE_SIN[(y_start + hazeT) & 255] << (fp - 5));
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //от куда рисовать в массиве
+            x2 += tempI; //до куда рисовать в массив
+            u -= du; v -= dv;
+            
+            line_0(x1, x2, rgb, tex, lengthBIT, widthBIT, u, v,  du, dv);
+            
+}
+
+}
+
+
+    
+
+static final void paintAffine_bump(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        int x1, x2, u, v, tempI;
+        int col;
+        tempI = c.sy-a.sy;
+
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy-a.sy;
+
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+        
+
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //рисуем все горизонтальные линии
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //начало линии
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//конец линии
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //прищения для конца линии
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                //tempI = x_end & FPPosition;
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                //tempI = x_start & FPPosition;
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //от куда рисовать в массиве
+            x2 += tempI; //до куда рисовать в массив
+            u -= du; v -= dv;
+            
+            line_bump(x1, x2, rgb, tex, lengthBIT, widthBIT, u, v,  du, dv);
+            
+}
+
+}
+
+
+    
 
     public static void line_0(int x1, final int x2,
             final int[] rgb, final int[] tex, final int lengthBIT, final int widthBIT, 
@@ -4575,6 +4990,1660 @@ static final void paint_softlight(DirectX7 g3d, Texture texture,
 
     }
 }
+
+
+
+
+static final void paint_exclusion(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                pr = pr + bri - ((pr * bri) >> 7);
+                pg = pg + bri - ((pg * bri) >> 7);
+                pb = pb + bri - ((pb * bri) >> 7);
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_divide(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                if(bri == 0) pr = 255; else if((pr = (pr * INV[bri]) >> 8) > 255) pr = 255;
+                if(bri == 0) pg = 255; else if((pg = (pg * INV[bri]) >> 8) > 255) pg = 255;
+                if(bri == 0) pb = 255; else if((pb = (pb * INV[bri]) >> 8) > 255) pb = 255;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_reflect(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                pr = (pr * pr) >> 8;
+                pg = (pg * pg) >> 8;
+                pb = (pb * pb) >> 8;
+                if(bri == 255) pr = 255; else if((pr = (pr * INV[255 - bri]) >> 8) > 255) pr = 255;
+                if(bri == 255) pg = 255; else if((pg = (pg * INV[255 - bri]) >> 8) > 255) pg = 255;
+                if(bri == 255) pb = 255; else if((pb = (pb * INV[255 - bri]) >> 8) > 255) pb = 255;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_vivid(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                if(bri == 0) { pr = 0; pg = 0; pb = 0; }
+                else if(bri < 128) {
+                    if((pr = 255 - (((255 - pr) * INV[bri << 1]) >> 8)) < 0) pr = 0;
+                    if((pg = 255 - (((255 - pg) * INV[bri << 1]) >> 8)) < 0) pg = 0;
+                    if((pb = 255 - (((255 - pb) * INV[bri << 1]) >> 8)) < 0) pb = 0;
+                } else if(bri == 255) { pr = 255; pg = 255; pb = 255; }
+                else {
+                    if((pr = (pr * INV[(255 - bri) << 1]) >> 8) > 255) pr = 255;
+                    if((pg = (pg * INV[(255 - bri) << 1]) >> 8) > 255) pg = 255;
+                    if((pb = (pb * INV[(255 - bri) << 1]) >> 8) > 255) pb = 255;
+                }
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_linearlight(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                if((pr = pr + (bri << 1) - 255) > 255) pr = 255; else if(pr < 0) pr = 0;
+                if((pg = pg + (bri << 1) - 255) > 255) pg = 255; else if(pg < 0) pg = 0;
+                if((pb = pb + (bri << 1) - 255) > 255) pb = 255; else if(pb < 0) pb = 0;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_grainext(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                if((pr = pr - bri + 128) > 255) pr = 255; else if(pr < 0) pr = 0;
+                if((pg = pg - bri + 128) > 255) pg = 255; else if(pg < 0) pg = 0;
+                if((pb = pb - bri + 128) > 255) pb = 255; else if(pb < 0) pb = 0;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_grainmerge(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                if((pr = pr + bri - 128) > 255) pr = 255; else if(pr < 0) pr = 0;
+                if((pg = pg + bri - 128) > 255) pg = 255; else if(pg < 0) pg = 0;
+                if((pb = pb + bri - 128) > 255) pb = 255; else if(pb < 0) pb = 0;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_hardmix(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                pr = ((pr + bri + 1) >> 8) * 255;
+                pg = ((pg + bri + 1) >> 8) * 255;
+                pb = ((pb + bri + 1) >> 8) * 255;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_negation(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                if((pr = 255 - pr - bri) < 0) pr = -pr;
+                if((pg = 255 - pg - bri) < 0) pg = -pg;
+                if((pb = 255 - pb - bri) < 0) pb = -pb;
+                pr = 255 - pr;
+                pg = 255 - pg;
+                pb = 255 - pb;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
+
+
+
+
+static final void paint_average(DirectX7 g3d, Texture texture,
+            Vertex a, int au, int av,
+            Vertex b, int bu, int bv,
+            Vertex c, int cu, int cv,int fogc,int sz2) {
+
+
+
+    //----------------------------
+    //|          A               |
+    //|        ****              |
+    //|      *******             |
+    //|    **********            |
+    //|  B************           |
+    //|     ***********          |
+    //|        *********         |
+    //|-----------@@@@@@@--------|
+    //|              *****       |
+    //|                 ***      |
+    //|                    C     |
+    //----------------------------
+
+        //��������� �������
+        if(b.sy < a.sy) {
+            Vertex t = a; a = b; b = t;
+            int tb = au; au = bu; bu = tb;
+            tb = av; av = bv; bv = tb;
+        }
+        if(c.sy < a.sy) {
+            Vertex t = c; c = a; a = t;
+            int tb = cu; cu = au; au = tb;
+            tb = cv; cv = av; av = tb;
+        }
+        if(c.sy < b.sy) {
+            Vertex t = b; b = c; c = t;
+            int tb = bu; bu = cu; cu = tb;
+            tb = bv; bv = cv; cv = tb;
+        }
+        if(a.sy == c.sy) return;
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int w = g3d.width;
+        int x1, x2, u, v, tempI, col, bri;
+        int g3dlen = rgb.length-1;
+        
+        tempI = c.sy - a.sy;                        // ����������
+        final int dx_start = ((c.sx - a.sx)<<fpPosition) / tempI;//
+        final int du_start = ((cu - au)<<fp) / tempI; //
+        final int dv_start = ((cv - av)<<fp) / tempI;//
+
+        int dx_end=0, du_end=0, dv_end=0; // ����������
+        if(b.sy != a.sy) {
+            tempI = b.sy - a.sy;
+            dx_end = ((b.sx - a.sx)<<fpPosition) / tempI;
+            du_end = ((bu - au)<<fp) / tempI;
+            dv_end = ((bv - av)<<fp) / tempI;
+        }
+
+
+        tempI = b.sy - a.sy;
+        int x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+        int u_start = (au<<fp) + du_start * tempI; //
+        int v_start = (av<<fp) + dv_start * tempI;//
+
+        int x_end = b.sx<<fpPosition; //����� �����
+        int u_end = bu<<fp;  //
+        int v_end = bv<<fp; //
+
+        tempI = (x_start-x_end) >> fpPosition;  // �������� ������
+        if(tempI == 0) return;         //
+        final int du = (u_start-u_end)/tempI; //
+        final int dv = (v_start-v_end)/tempI; //
+
+        x_end = x_start = a.sx<<fpPosition;
+        u_end = u_start = au<<fp;
+        v_end = v_start = av<<fp;
+
+
+        int y_start = a.sy; //������� �� Y �� �������
+        int y_end = c.sy < g3d.height ? c.sy : g3d.height; // ����� �� Y �� �������
+
+
+        for(;y_start<y_end; y_start++,
+                x_start += dx_start,
+                u_start += du_start,
+                v_start += dv_start,
+
+                x_end += dx_end,
+                u_end += du_end,
+                v_end += dv_end) { //������ ��� �������������� �����
+
+            if(y_start == b.sy) {
+                if(c.sy == b.sy) return;
+                tempI = b.sy - a.sy;
+                x_start = (a.sx<<fpPosition) + dx_start * tempI; //������ �����
+                u_start = (au<<fp) + du_start * tempI; //
+                v_start = (av<<fp) + dv_start * tempI;//
+                x_end = b.sx<<fpPosition; //
+                u_end = bu<<fp; //
+                v_end = bv<<fp;//����� �����
+                tempI = c.sy - b.sy;                  //
+                dx_end = ((c.sx - b.sx)<<fpPosition) / tempI;//
+                du_end = ((cu - bu)<<fp) / tempI;   //
+                dv_end = ((cv - bv)<<fp) / tempI;  //�������� ��� ����� �����
+            }
+
+            if(y_start<0) continue;
+
+            if (x_start > x_end) {
+                x1 = x_end >> fpPosition;
+                u = u_end;
+                v = v_end;
+                x2 = x_start >> fpPosition;
+            } else {
+                x1 = x_start >> fpPosition;
+                u = u_start;
+                v = v_start;
+                x2 = x_end >> fpPosition;
+            }
+
+
+            if(x1 < 0) {
+                u -= du*x1;
+                v -= dv*x1;
+                x1 = 0;
+            }
+
+
+
+
+
+            if(x2 > g3d.width) x2 = g3d.width;
+
+            tempI = g3d.width * y_start;
+            x1 += tempI; //�� ���� �������� � �������
+            x2 += tempI; //�� ���� �������� � ������
+
+            u -= du;
+            v -= dv;
+
+        for(; x1 < x2; x1++) {
+            col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+            bri = col & 0x000000FF;
+            if(bri != 69) {
+                col = rgb[x1];
+                int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                pr = (pr + bri) >> 1;
+                pg = (pg + bri) >> 1;
+                pb = (pb + bri) >> 1;
+                rgb[x1] = (pr << 16) | (pg << 8) | pb;
+            }
+        }
+
+    }
+}
+
+
 
 
 

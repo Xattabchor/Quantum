@@ -40,6 +40,9 @@ PATCHES = [
     os.path.join(ROOT, 'downloads', 'lightning_flash.patch'),
     os.path.join(ROOT, 'downloads', 'mode15_mul.patch'),
     os.path.join(ROOT, 'downloads', 'night_vision.patch'),
+    os.path.join(ROOT, 'downloads', 'blend_extra.patch'),
+    os.path.join(ROOT, 'downloads', 'geo_shaders.patch'),
+    os.path.join(ROOT, 'downloads', 'post_effects.patch'),
 ]
 
 

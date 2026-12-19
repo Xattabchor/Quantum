@@ -46,6 +46,42 @@ x1++;
             int ab,int bb,int cb,
             short nx,short ny,short nz) {
         
+        if(dmode == 37) TexturingAffine.hazeT = (int)(System.currentTimeMillis() >> 4);
+        else if(dmode == 39) {
+            code.Math.Matrix ic = g3d.invCamera;
+            double nnx = (nx * (long)ic.m00 + ny * (long)ic.m01 + nz * (long)ic.m02) / 16384.0;
+            double nny = (nx * (long)ic.m10 + ny * (long)ic.m11 + nz * (long)ic.m12) / 16384.0;
+            double nnz = (nx * (long)ic.m20 + ny * (long)ic.m21 + nz * (long)ic.m22) / 16384.0;
+            double nl = Math.sqrt(nnx * nnx + nny * nny + nnz * nnz);
+            if(nl < 1.0) nl = 1.0;
+            nnx /= nl; nny /= nl; nnz /= nl;
+            double ex = (a.sx + b.sx + c.sx) / 3 - g3d.centreX;
+            double ey = -((a.sy + b.sy + c.sy) / 3 - g3d.centreY);
+            double ez = -g3d.distX / 2.0;
+            double el = Math.sqrt(ex * ex + ey * ey + ez * ez);
+            if(el < 1.0) el = 1.0;
+            ex /= el; ey /= el; ez /= el;
+            double dd = ex * nnx + ey * nny + ez * nnz;
+            int ru = 128 + (int)((ex - 2 * dd * nnx) * 127);
+            int rv = 128 - (int)((ey - 2 * dd * nny) * 127);
+            if(ru < 0) ru = 0; if(ru > 256) ru = 256;
+            if(rv < 0) rv = 0; if(rv > 256) rv = 256;
+            au = bu = cu = ru;
+            av = bv = cv = rv;
+            dmode = 0;
+        } else if(dmode == 40) {
+            al = ((al + 32) >> 6) << 6; if(al > 255) al = 255;
+            bl = ((bl + 32) >> 6) << 6; if(bl > 255) bl = 255;
+            cl = ((cl + 32) >> 6) << 6; if(cl > 255) cl = 255;
+            ag = ((ag + 32) >> 6) << 6; if(ag > 255) ag = 255;
+            bg = ((bg + 32) >> 6) << 6; if(bg > 255) bg = 255;
+            cg = ((cg + 32) >> 6) << 6; if(cg > 255) cg = 255;
+            ab = ((ab + 32) >> 6) << 6; if(ab > 255) ab = 255;
+            bb = ((bb + 32) >> 6) << 6; if(bb > 255) bb = 255;
+            cb = ((cb + 32) >> 6) << 6; if(cb > 255) cb = 255;
+            dmode = 5;
+        }
+
         NearClipper.set(a,au,av,b,bu,bv,c,cu,cv,al,bl,cl,ag,bg,cg,ab,bb,cb);
         if(!NearClipper.clip(-1)) return;
         
@@ -550,6 +586,114 @@ case 14: {
                             dwz, duz, dvz, fogc, q);
                     break;
                 }
+                case 27: {
+                    paintPers_exclusion(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 28: {
+                    paintPers_divide(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 29: {
+                    paintPers_reflect(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 30: {
+                    paintPers_vivid(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 31: {
+                    paintPers_linearlight(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 32: {
+                    paintPers_grainext(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 33: {
+                    paintPers_grainmerge(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 34: {
+                    paintPers_hardmix(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 35: {
+                    paintPers_negation(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 36: {
+                    paintPers_average(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 37: {
+                    paintMiniTrianglePers_haze(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
+                case 38: {
+                    paintMiniTrianglePers_bump(g3d, texture, y_start, y_end,
+                            x_start, wz_start, uz_start, vz_start,
+                            x_end, wz_end, uz_end, vz_end,
+                            dx_start, dwz_start, duz_start, dvz_start,
+                            dx_end, dwz_end, duz_end, dvz_end,
+                            dwz, duz, dvz, fogc, q);
+                    break;
+                }
                     case 9: {
                         paintMiniTrianglePers_5(g3d, texture, y_start, y_end,
                                 x_start, wz_start, uz_start, vz_start,
@@ -849,6 +993,114 @@ case 14: {
                         dwz, duz, dvz, fogc, q);
                 break;
             }
+            case 27: {
+                paintPers_exclusion(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 28: {
+                paintPers_divide(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 29: {
+                paintPers_reflect(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 30: {
+                paintPers_vivid(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 31: {
+                paintPers_linearlight(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 32: {
+                paintPers_grainext(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 33: {
+                paintPers_grainmerge(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 34: {
+                paintPers_hardmix(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 35: {
+                paintPers_negation(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 36: {
+                paintPers_average(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 37: {
+                paintMiniTrianglePers_haze(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
+            case 38: {
+                paintMiniTrianglePers_bump(g3d, texture, y_start, y_end,
+                        x_start, wz_start, uz_start, vz_start,
+                        x_end, wz_end, uz_end, vz_end,
+                        dx_start, dwz_start, duz_start, dvz_start,
+                        dx_end, dwz_end, duz_end, dvz_end,
+                        dwz, duz, dvz, fogc, q);
+                break;
+            }
                 case 9: {
                     paintMiniTrianglePers_5(g3d, texture, y_start, y_end,
                             x_start, wz_start, uz_start, vz_start,
@@ -1017,6 +1269,272 @@ case 14: {
 
         }
     }
+
+
+    static final void paintMiniTrianglePers_haze(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start,final int dwz_start,final int duz_start,final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+        if(sz2>999) {
+            TexturingFloors.paintFloor(g3d, texture, y_start, y_end,
+                    x_start, wz_start, uz_start, vz_start,
+                    x_end, wz_end, uz_end, vz_end,
+                    dx_start, dwz_start, duz_start, dvz_start,
+                    dx_end, dwz_end, duz_end, dvz_end,
+                    dwz, duz, dvz,fogc,sz2);
+            return;
+        }
+            
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        //int uz_2, vz_2, wz_2;
+        //int u_2, v_2; //����� �����
+        int col;
+        int lineEnd;
+        int sz21 = sz2+1;
+        int du2, dv2;
+
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+            y++
+            ) {
+            
+            x1 = x_start; x2 = x_end;
+            uz_a = uz_start; uz_b = uz_end;
+            vz_a = vz_start; vz_b = vz_end;
+            wz_a = wz_start; wz_b = wz_end;
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+            if(wz_a == 0 || wz_b == 0) return;
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            
+            u = (int) (((long) uz_a << fp) / wz_a) + (TexturingAffine.HAZE_SIN[(y + TexturingAffine.hazeT) & 255] << (fp - 5));
+            v = (int) (((long) vz_a << fp) / wz_a);
+
+            
+            while(length>0) {
+                if(length >= sz2) {
+                    lineEnd = x1 + sz2;
+                    du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz21);
+                    dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz21);
+                    length -= sz2;
+                } else {
+                    lineEnd = x2;
+                    du = ((int) (((long) uz_b << fp) / wz_b) - u) / length;
+                    dv = ((int) (((long) vz_b << fp) / wz_b) - v) / length;
+                    length = 0;
+                }
+                
+                du2 = du<<1; dv2 = dv<<1;
+                
+                while(lineEnd-x1>=6)
+                {
+                if((col=tex[((((v+dv)>>>fp)<<widthBIT) + ((u+du)>>>fp)) &lengthBIT]) != 0) rgb[x1]=col; 
+                if((col=tex[((((v+dv2)>>>fp)<<widthBIT) + ((u+du2)>>>fp)) &lengthBIT]) != 0) rgb[x1+1]=col; 
+                u+=du2; v+=dv2;
+                if((col=tex[((((v+dv)>>>fp)<<widthBIT) + ((u+du)>>>fp)) &lengthBIT]) != 0) rgb[x1+2]=col; 
+                if((col=tex[((((v+dv2)>>>fp)<<widthBIT) + ((u+du2)>>>fp)) &lengthBIT]) != 0) rgb[x1+3]=col; 
+                u+=du2; v+=dv2;
+                if((col=tex[((((v+dv)>>>fp)<<widthBIT) + ((u+du)>>>fp)) &lengthBIT]) != 0) rgb[x1+4]=col; 
+                if((col=tex[((((v+dv2)>>>fp)<<widthBIT) + ((u+du2)>>>fp)) &lengthBIT]) != 0) rgb[x1+5]=col; 
+                u+=du2; v+=dv2;
+                x1+=6;
+                }
+                
+                while(x1<lineEnd)
+                {
+                if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) rgb[x1]=col; 
+                x1++;
+                }
+                
+            }
+
+        }
+    }
+
+
+
+
+    static final void paintMiniTrianglePers_bump(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start,final int dwz_start,final int duz_start,final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+        if(sz2>999) {
+            TexturingFloors.paintFloor(g3d, texture, y_start, y_end,
+                    x_start, wz_start, uz_start, vz_start,
+                    x_end, wz_end, uz_end, vz_end,
+                    dx_start, dwz_start, duz_start, dvz_start,
+                    dx_end, dwz_end, duz_end, dvz_end,
+                    dwz, duz, dvz,fogc,sz2);
+            return;
+        }
+            
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        //int uz_2, vz_2, wz_2;
+        //int u_2, v_2; //����� �����
+        int col, col2, u2, v2;
+        int lineEnd;
+        int sz21 = sz2+1;
+
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+            y++
+            ) {
+            
+            x1 = x_start; x2 = x_end;
+            uz_a = uz_start; uz_b = uz_end;
+            vz_a = vz_start; vz_b = vz_end;
+            wz_a = wz_start; wz_b = wz_end;
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+            if(wz_a == 0 || wz_b == 0) return;
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            
+            u = (int) (((long) uz_a << fp) / wz_a);
+            v = (int) (((long) vz_a << fp) / wz_a);
+
+            
+            while(length>0) {
+                if(length >= sz2) {
+                    lineEnd = x1 + sz2;
+                    du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz21);
+                    dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz21);
+                    length -= sz2;
+                } else {
+                    lineEnd = x2;
+                    du = ((int) (((long) uz_b << fp) / wz_b) - u) / length;
+                    dv = ((int) (((long) vz_b << fp) / wz_b) - v) / length;
+                    length = 0;
+                }
+                
+                while(x1<lineEnd)
+                {
+                if((col=tex[((((v+=dv)>>>fp)<<widthBIT) + ((u+=du)>>>fp)) &lengthBIT]) != 0) {
+                u2 = u + ((((col >> 16) & 0xFF) - 128) << (fp - 4));
+                v2 = v + ((((col >> 8) & 0xFF) - 128) << (fp - 4));
+                col2 = tex[((((v2)>>>fp)<<widthBIT) + ((u2)>>>fp)) &lengthBIT];
+                int rr = ((col >> 16) & 0xFF) + ((col2 >> 16) & 0xFF) - 128;
+                int gg = ((col >> 8) & 0xFF) + ((col2 >> 8) & 0xFF) - 128;
+                int bb = (col & 0xFF) + (col2 & 0xFF) - 128;
+                if(rr < 0) rr = 0; if(rr > 255) rr = 255;
+                if(gg < 0) gg = 0; if(gg > 255) gg = 255;
+                if(bb < 0) bb = 0; if(bb > 255) bb = 255;
+                rgb[x1] = (rr << 16) | (gg << 8) | bb;
+                }
+                x1++;
+                }
+                
+            }
+
+        }
+    }
+
+
 
 
 static final void paintMiniTrianglePers_1(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
@@ -4193,6 +4711,1494 @@ x1++;
  //Paste here
         }
     }
+
+
+
+   static final void paintPers_exclusion(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = pr + bri - ((pr * bri) >> 7);
+                        pg = pg + bri - ((pg * bri) >> 7);
+                        pb = pb + bri - ((pb * bri) >> 7);
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = pr + bri - ((pr * bri) >> 7);
+                        pg = pg + bri - ((pg * bri) >> 7);
+                        pb = pb + bri - ((pb * bri) >> 7);
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_divide(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if(bri == 0) pr = 255; else if((pr = (pr * INV[bri]) >> 8) > 255) pr = 255;
+                        if(bri == 0) pg = 255; else if((pg = (pg * INV[bri]) >> 8) > 255) pg = 255;
+                        if(bri == 0) pb = 255; else if((pb = (pb * INV[bri]) >> 8) > 255) pb = 255;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if(bri == 0) pr = 255; else if((pr = (pr * INV[bri]) >> 8) > 255) pr = 255;
+                        if(bri == 0) pg = 255; else if((pg = (pg * INV[bri]) >> 8) > 255) pg = 255;
+                        if(bri == 0) pb = 255; else if((pb = (pb * INV[bri]) >> 8) > 255) pb = 255;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_reflect(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = (pr * pr) >> 8;
+                        pg = (pg * pg) >> 8;
+                        pb = (pb * pb) >> 8;
+                        if(bri == 255) pr = 255; else if((pr = (pr * INV[255 - bri]) >> 8) > 255) pr = 255;
+                        if(bri == 255) pg = 255; else if((pg = (pg * INV[255 - bri]) >> 8) > 255) pg = 255;
+                        if(bri == 255) pb = 255; else if((pb = (pb * INV[255 - bri]) >> 8) > 255) pb = 255;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = (pr * pr) >> 8;
+                        pg = (pg * pg) >> 8;
+                        pb = (pb * pb) >> 8;
+                        if(bri == 255) pr = 255; else if((pr = (pr * INV[255 - bri]) >> 8) > 255) pr = 255;
+                        if(bri == 255) pg = 255; else if((pg = (pg * INV[255 - bri]) >> 8) > 255) pg = 255;
+                        if(bri == 255) pb = 255; else if((pb = (pb * INV[255 - bri]) >> 8) > 255) pb = 255;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_vivid(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if(bri == 0) { pr = 0; pg = 0; pb = 0; }
+                        else if(bri < 128) {
+                            if((pr = 255 - (((255 - pr) * INV[bri << 1]) >> 8)) < 0) pr = 0;
+                            if((pg = 255 - (((255 - pg) * INV[bri << 1]) >> 8)) < 0) pg = 0;
+                            if((pb = 255 - (((255 - pb) * INV[bri << 1]) >> 8)) < 0) pb = 0;
+                        } else if(bri == 255) { pr = 255; pg = 255; pb = 255; }
+                        else {
+                            if((pr = (pr * INV[(255 - bri) << 1]) >> 8) > 255) pr = 255;
+                            if((pg = (pg * INV[(255 - bri) << 1]) >> 8) > 255) pg = 255;
+                            if((pb = (pb * INV[(255 - bri) << 1]) >> 8) > 255) pb = 255;
+                        }
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if(bri == 0) { pr = 0; pg = 0; pb = 0; }
+                        else if(bri < 128) {
+                            if((pr = 255 - (((255 - pr) * INV[bri << 1]) >> 8)) < 0) pr = 0;
+                            if((pg = 255 - (((255 - pg) * INV[bri << 1]) >> 8)) < 0) pg = 0;
+                            if((pb = 255 - (((255 - pb) * INV[bri << 1]) >> 8)) < 0) pb = 0;
+                        } else if(bri == 255) { pr = 255; pg = 255; pb = 255; }
+                        else {
+                            if((pr = (pr * INV[(255 - bri) << 1]) >> 8) > 255) pr = 255;
+                            if((pg = (pg * INV[(255 - bri) << 1]) >> 8) > 255) pg = 255;
+                            if((pb = (pb * INV[(255 - bri) << 1]) >> 8) > 255) pb = 255;
+                        }
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_linearlight(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = pr + (bri << 1) - 255) > 255) pr = 255; else if(pr < 0) pr = 0;
+                        if((pg = pg + (bri << 1) - 255) > 255) pg = 255; else if(pg < 0) pg = 0;
+                        if((pb = pb + (bri << 1) - 255) > 255) pb = 255; else if(pb < 0) pb = 0;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = pr + (bri << 1) - 255) > 255) pr = 255; else if(pr < 0) pr = 0;
+                        if((pg = pg + (bri << 1) - 255) > 255) pg = 255; else if(pg < 0) pg = 0;
+                        if((pb = pb + (bri << 1) - 255) > 255) pb = 255; else if(pb < 0) pb = 0;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_grainext(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = pr - bri + 128) > 255) pr = 255; else if(pr < 0) pr = 0;
+                        if((pg = pg - bri + 128) > 255) pg = 255; else if(pg < 0) pg = 0;
+                        if((pb = pb - bri + 128) > 255) pb = 255; else if(pb < 0) pb = 0;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = pr - bri + 128) > 255) pr = 255; else if(pr < 0) pr = 0;
+                        if((pg = pg - bri + 128) > 255) pg = 255; else if(pg < 0) pg = 0;
+                        if((pb = pb - bri + 128) > 255) pb = 255; else if(pb < 0) pb = 0;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_grainmerge(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = pr + bri - 128) > 255) pr = 255; else if(pr < 0) pr = 0;
+                        if((pg = pg + bri - 128) > 255) pg = 255; else if(pg < 0) pg = 0;
+                        if((pb = pb + bri - 128) > 255) pb = 255; else if(pb < 0) pb = 0;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = pr + bri - 128) > 255) pr = 255; else if(pr < 0) pr = 0;
+                        if((pg = pg + bri - 128) > 255) pg = 255; else if(pg < 0) pg = 0;
+                        if((pb = pb + bri - 128) > 255) pb = 255; else if(pb < 0) pb = 0;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_hardmix(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = ((pr + bri + 1) >> 8) * 255;
+                        pg = ((pg + bri + 1) >> 8) * 255;
+                        pb = ((pb + bri + 1) >> 8) * 255;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = ((pr + bri + 1) >> 8) * 255;
+                        pg = ((pg + bri + 1) >> 8) * 255;
+                        pb = ((pb + bri + 1) >> 8) * 255;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_negation(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = 255 - pr - bri) < 0) pr = -pr;
+                        if((pg = 255 - pg - bri) < 0) pg = -pg;
+                        if((pb = 255 - pb - bri) < 0) pb = -pb;
+                        pr = 255 - pr;
+                        pg = 255 - pg;
+                        pb = 255 - pb;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        if((pr = 255 - pr - bri) < 0) pr = -pr;
+                        if((pg = 255 - pg - bri) < 0) pg = -pg;
+                        if((pb = 255 - pb - bri) < 0) pb = -pb;
+                        pr = 255 - pr;
+                        pg = 255 - pg;
+                        pb = 255 - pb;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
+
+
+
+   static final void paintPers_average(final DirectX7 g3d, final Texture texture, int y_start, final int y_end,
+            int x_start, int wz_start, int uz_start, int vz_start,
+            int x_end, int wz_end, int uz_end, int vz_end,
+            final int dx_start, final int dwz_start, final int duz_start, final int dvz_start,
+            final int dx_end, final int dwz_end, final int duz_end, final int dvz_end,
+            final int dwz, final int duz, final int dvz,int fogc,int sz2) {
+
+
+        final int[] tex = texture.rImg.img;
+        final int lengthBIT = tex.length-1;
+        final int widthBIT = texture.rImg.widthBIT;
+        final int[] rgb = g3d.display; //�������
+        final int g3dlen = g3d.display.length-1;
+        final int w = g3d.width;
+        
+        int tempI;
+        long subtexel_a, subtexel_b;
+        int uz_a, uz_b, vz_a, vz_b, wz_a, wz_b; // ���� � ����� �������
+        int x1, x2, length;
+        int u, v, du, dv;
+        int uz_2, vz_2, wz_2, u_2, v_2; //����� �����
+        final int duz4=duz*sz2;
+        final int dvz4=dvz*sz2;
+        final int dwz4=dwz*sz2;
+        int col,bri;
+        for (int y = y_start; y < y_end;x_start += dx_start,
+            wz_start += dwz_start,
+            uz_start += duz_start,
+            vz_start += dvz_start,
+
+            x_end += dx_end,
+            wz_end += dwz_end,
+            uz_end += duz_end,
+            vz_end += dvz_end,
+y++
+) {
+            if (x_start > x_end) {
+                x1 = x_end; x2 = x_start;
+                uz_a = uz_end; uz_b = uz_start;
+                vz_a = vz_end; vz_b = vz_start;
+                wz_a = wz_end; wz_b = wz_start;
+            } else {
+                x1 = x_start; x2 = x_end;
+                uz_a = uz_start; uz_b = uz_end;
+                vz_a = vz_start; vz_b = vz_end;
+                wz_a = wz_start; wz_b = wz_end;
+            }
+
+            subtexel_a = x1%FP;
+            subtexel_b = x2%FP;
+
+            uz_a -= (duz * subtexel_a) >> fp;//
+            vz_a -= (dvz * subtexel_a) >> fp;// ������������� ��������
+            wz_a -= (dwz * subtexel_a) >> fp;//
+
+            uz_b -= (duz * subtexel_b) >> fp;//
+            vz_b -= (dvz * subtexel_b) >> fp;// ������������� ��������
+            wz_b -= (dwz * subtexel_b) >> fp;//
+
+            x1 >>=fp;
+            x2 >>=fp;
+
+            if(x1<0) {
+                uz_a -= duz*x1;
+                vz_a -= dvz*x1;
+                wz_a -= dwz*x1;
+                x1 = 0;
+            }
+            if(x2>g3d.width) {
+                x2 -= g3d.width;
+                uz_b -= duz*x2;
+                vz_b -= dvz*x2;
+                wz_b -= dwz*x2;
+                x2 = g3d.width;
+            }
+
+            tempI = y*g3d.width;
+            x1 += tempI;
+            x2 += tempI;
+            length = x2 - x1;
+
+
+            if(wz_a == 0) return;
+            u = (int) (((long) uz_a << fp) / wz_a); //������� ���������� � ��������
+            v = (int) (((long) vz_a << fp) / wz_a); //
+
+
+
+//Paste SUb fog here
+for(;length>=sz2; length-=sz2) {
+                du = (((int) (((long) (uz_a += duz4) << fp) / (wz_a += dwz4)) - u)/sz2); //��������� du � dv �� ����
+                dv = (((int) (((long) (vz_a += dvz4) << fp) / wz_a) - v)/sz2);
+
+
+                    for(int i=x1+sz2;x1<i; x1+=1)
+{
+
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = (pr + bri) >> 1;
+                        pg = (pg + bri) >> 1;
+                        pb = (pb + bri) >> 1;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+}
+                           }
+            if(length > 0) { // ������������ ���������� �������
+                u_2 = (int) (((long) uz_b << fp) / wz_b);
+                v_2 = (int) (((long) vz_b << fp) / wz_b);
+
+                du = (u_2 - u) / length;
+                dv = (v_2 - v) / length;
+                for(; x1<x2;) {
+col = tex[((((v += dv) >>> fp) << widthBIT) + ((u += du) >>> fp)) & lengthBIT];
+                bri = col & 0x000000FF;
+                if(bri != 69) {
+                    col = rgb[x1];
+                        int pr = (col >> 16) & 0xFF, pg = (col >> 8) & 0xFF, pb = col & 0xFF;
+                        pr = (pr + bri) >> 1;
+                        pg = (pg + bri) >> 1;
+                        pb = (pb + bri) >> 1;
+                        rgb[x1] = (pr << 16) | (pg << 8) | pb;
+                }
+x1++;
+                }
+
+
+
+            }
+
+
+
+
+
+
+ //Paste here
+        }
+    }
+
+
 
 
 
