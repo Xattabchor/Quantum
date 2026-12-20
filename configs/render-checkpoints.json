@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "working_branch": "arena/b40c445d-quantum",
+  "stable_game": {
+    "name": "Quantum_Sym9_DrawCalls",
+    "commit": "73d43ee42dd9d116ad2b3780deff900bbb12d8cd",
+    "files": [
+      {
+        "path": "downloads/Quantum_Sym9_DrawCalls.jar",
+        "bytes": 7864103,
+        "sha256": "e07b8d98d2e8b74d2c6f3261b09f8684a0ec5e9da578662a693e680e56c2fcd1"
+      },
+      {
+        "path": "downloads/Quantum_Sym9_DrawCalls.jad",
+        "bytes": 240,
+        "sha256": "01052531f9945aa2ef35f997e6e24483196613213c5c12bd59c3c0a46d99ec6b"
+      },
+      {
+        "path": "downloads/Quantum_Sym9_DrawCalls.build-report.json",
+        "bytes": 5299,
+        "sha256": "78507ffd3111fb30cf76ea9dad9bba663caa053005ac999f57d467ecdf45a6ee"
+      }
+    ]
+  },
+  "native_room_v1": {
+    "name": "Quantum_StaticRoom_Test",
+    "commit": "ac57d8946257b44b349a85509b9b7b56def852c9",
+    "files": [
+      {
+        "path": "downloads/Quantum_StaticRoom_Test.jar",
+        "bytes": 7879026,
+        "sha256": "791c32ce697780e8b3cfbaac233f36ef2022ed92e02f80f1d904c4b7afa668e4"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Test.jad",
+        "bytes": 293,
+        "sha256": "7fbacc6a11f0d9b8f60b2a387f8f4009f0510f752c369504d9d5892893c92316"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Test.build-report.json",
+        "bytes": 1994,
+        "sha256": "11f1eb1a5d957170804acd488967324d069c117158160840acc13e1109fa1c9b"
+      }
+    ]
+  },
+  "native_source_commit": "ac57d8946257b44b349a85509b9b7b56def852c9",
+  "policy": "Keep these artifacts immutable. Continue native work in separate versioned artifacts; do not reset the shared branch.",
+  "native_room_v2": {
+    "name": "Quantum_StaticRoom_Merged",
+    "commit": "98e00e7125e047cedb7ee5e9cfd17ef1da38225f",
+    "files": [
+      {
+        "path": "downloads/Quantum_StaticRoom_Merged.jar",
+        "bytes": 7880304,
+        "sha256": "b510eb90b72edb03627c658fb605eee13bc2b542d2e3d57b6b22085b7e93b9eb"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Merged.jad",
+        "bytes": 297,
+        "sha256": "dfe32726e28dcc5d3fecffded1ab3798b3fa5c1286a444231c6d6e8774ae5acf"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Merged.build-report.json",
+        "bytes": 1926,
+        "sha256": "fcbffdf19e8e45b171aa2b226bd47c1f3c9cbebc93261fe663de5c936bc2bffd"
+      }
+    ]
+  },
+  "user_observation": {
+    "cached_fps": 7,
+    "projected_fps": 5,
+    "image_correct": true,
+    "device_model": null,
+    "source": "user report, not an independently controlled handset measurement"
+  },
+  "native_room_cull": {
+    "name": "Quantum_StaticRoom_Cull",
+    "commit": "fcb51419fdfdf08a773cdc5f047f800bd96ca9e5",
+    "files": [
+      {
+        "path": "downloads/Quantum_StaticRoom_Cull.jar",
+        "bytes": 7883827,
+        "sha256": "bf3bf49f24bb672af7ed2fb5274c88bdc1ad82522a0604b87a226670537d45c6"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Cull.jad",
+        "bytes": 293,
+        "sha256": "e6354923221c212cdcdb54acca1bb9424fa39f5b80babbeef3a69621ad4b3c10"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Cull.build-report.json",
+        "bytes": 3077,
+        "sha256": "c9f286084e47a878a63fc1b830bae2268401b202d984a1479abe1a0179841c45"
+      }
+    ]
+  },
+  "native_room_cull_lite": {
+    "name": "Quantum_StaticRoom_Cull_Lite",
+    "commit": "cd61dc98c45133229b13e898ceb13f46077e0c39",
+    "files": [
+      {
+        "path": "downloads/Quantum_StaticRoom_Cull_Lite.jar",
+        "bytes": 734744,
+        "sha256": "2f7cf94575b71bfd16f20648140ac49df04a82780ccb934e802aa1e9a38f4fdc"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Cull_Lite.jad",
+        "bytes": 302,
+        "sha256": "f20e4c4377011961cdd8ea83ca49363cc2da0b32a5da47c1d01ab1ef11b9d724"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Cull_Lite.build-report.json",
+        "bytes": 7141,
+        "sha256": "340146897b093e0cd61548db04b11747adb80e03ecdcd05aa5585a6dc8cc67f5"
+      }
+    ]
+  },
+  "cull_user_observation": {
+    "fps_range": [
+      8,
+      9
+    ],
+    "visible_surfaces_disappearing_reported": false,
+    "device_model": null,
+    "source": "User report on Cull before Lite; no independent device/method/pose verification and no Present measurement."
+  },
+  "presentation_user_observation": {
+    "source": "User report; device, timer granularity and pose not independently verified",
+    "A_direct": {
+      "fps": 7,
+      "D": 2,
+      "N_ms": 112,
+      "C_ms": 0,
+      "P_ms": 0,
+      "F_ms": 113,
+      "I_ms": 140,
+      "T": 3421
+    },
+    "B_image": {
+      "fps": null,
+      "N_ms": 112,
+      "C_ms": 0,
+      "P_ms": 0,
+      "F_ms": 112,
+      "I_ms": 140,
+      "T": 3421
+    },
+    "interpretation": "No discernible target-path benefit at timer resolution; nativeRoom.render includes Java prep, so split profiling is still needed.",
+    "device_model": "Nokia E65",
+    "device_source": "User follow-up after reporting A/B timings"
+  },
+  "native_room_present": {
+    "name": "Quantum_StaticRoom_Present",
+    "commit": "0ec8560d908d9ff2bce14a589f98a462bd9767ab",
+    "files": [
+      {
+        "path": "downloads/Quantum_StaticRoom_Present.jar",
+        "bytes": 742337,
+        "sha256": "02842aa06a86a49ff0cd5f5506acd0ce0ddd213888eb38449c99715a44b1767f"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Present.jad",
+        "bytes": 308,
+        "sha256": "763974eb580989537848910b6db60f60b386e61451898c55f11e62f155c444e9"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Present.build-report.json",
+        "bytes": 1948,
+        "sha256": "c1fca2a63ace252da4b2dfaf1c6fa128a4d4e934c22ddc1ac4779252db558556"
+      }
+    ]
+  },
+  "test_device": {
+    "model": "Nokia E65",
+    "processor": "TI OMAP1710",
+    "cache_as_reported": "32/16",
+    "source": "User follow-up identifying the device for the current tests; not independently inspected",
+    "clock_mhz": null,
+    "m3g_implementation": null,
+    "hardware_3d_acceleration_verified": false
+  },
+  "e65_visual_issue": {
+    "source": "User report",
+    "device": "Nokia E65",
+    "location": "All green village houses",
+    "symptom": "Interior polygons including tables, chairs and floor appear through exterior walls",
+    "also_in_previous_builds": true,
+    "emulator_reported_ok": true,
+    "affected_specific_build": null,
+    "depth_precision_hypothesis_confirmed_on_device": false
+  },
+  "distance_authorization": {
+    "source": "User permits reducing far distance to60000 if it helps",
+    "diagnostic_default_far": 60000,
+    "original_configured_far": 68500,
+    "runtime_rollback_key": "5",
+    "config_resource_bytes_changed": false,
+    "handset_result_pending": true
+  },
+  "native_room_strips": {
+    "name": "Quantum_StaticRoom_Strips",
+    "commit": "9e714b04625ebac1a6d02af7fb1d505bf32d9283",
+    "files": [
+      {
+        "path": "downloads/Quantum_StaticRoom_Strips.jar",
+        "bytes": 762967,
+        "sha256": "1ab0983a1aa135119eef7e7f095f67aaaaf25a3c0a3f00588b4287eb4b0f5e75"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Strips.jad",
+        "bytes": 304,
+        "sha256": "9bbad5dfb9d021b2c4e6a2b6d283e4598e4c5949ca8e1afeada1db2c04fab8cb"
+      },
+      {
+        "path": "downloads/Quantum_StaticRoom_Strips.build-report.json",
+        "bytes": 2581,
+        "sha256": "fcfd30b05b65d4accdba0412579d305e36b7bfd3b4e2b39a98c63afe9d4a100e"
+      }
+    ]
+  }
+}

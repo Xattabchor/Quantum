@@ -14,6 +14,7 @@ import code.Math.MathUtils2;
 import code.Math.Matrix;
 import code.Math.Vector3D;
 import code.Rendering.DirectX7;
+import code.Rendering.ScreenImages;
 import code.Rendering.Meshes.Polygon3V;
 import code.Rendering.Meshes.Polygon4V;
 import code.Rendering.RenderObject;
@@ -43,6 +44,7 @@ public final class Weapon {
     public boolean patronbuy = true;
     private Image imgWeapon, imgFire;
     private Image sight, sightWeapon;
+    private int spriteW = -1, spriteH = -1; // dims the cached sprites were built for
     public Image imgPatron, imgPatronLow;
 	public int lowPatronAmount = 20;
     private long distance = 999999999L;
@@ -102,10 +104,12 @@ public final class Weapon {
 
     public final void reset() {
         imgWeapon = imgFire = sight = sightWeapon = null;
+        spriteW = spriteH = -1;
     }
 
     // ?
     public final void createSprite(int width_g3d, int height_g3d) {
+        spriteW = width_g3d; spriteH = height_g3d;
         float coof=(float) (height_g3d) / (256.0F);
         float coof2=(float) (width_g3d) / (240.0F);
         if(customPos || !Main.resizeWeapons) coof2=coof;
@@ -126,6 +130,7 @@ public final class Weapon {
     }
 
     private void createSights(int width, int height) {
+        spriteW = width; spriteH = height;
         float coof = (float) (height) / (256.0F);
         if (sight == null && fileSight != null) 
             sight = ImageResize.createImage(fileSight, width, height);
@@ -142,7 +147,14 @@ public final class Weapon {
     public short getDamageValue() {
         return damageValue;
     }
-    public final void draw(Graphics g, int x, int y, int width, int height) {
+    public final void draw(Graphics g,int x,int y,int width,int height) {draw(g,null,x,y,width,height);}
+    public final void drawNative(ScreenImages images,int x,int y,int width,int height) {draw(null,images,x,y,width,height);}
+
+    private void draw(Graphics g,ScreenImages images,int x,int y,int width,int height) {
+        // Viewport scale may change at runtime — rebuild cached sprites on mismatch.
+        if((imgWeapon != null || sight != null || sightWeapon != null)
+                && (spriteW != width || spriteH != height))
+            imgWeapon = imgFire = sight = sightWeapon = null;
         if (imgWeapon == null && fileWeapon != null) createSprite(width, height);
         
         if ((sight == null && fileSight != null) || (sightWeapon == null && fileSightWeapon != null)) 
@@ -151,18 +163,15 @@ public final class Weapon {
         short dxb, dxmb;
         dxb = dx;
         dxmb = dx_max;
-        if (meleeAnim) {
-            dx = (short) (dx_max - dx);
-            dy = (short) (dy_max - dy);
-        }
         
-        int oldWidth=width;
-        if (customPos) {
-            x = (int) ((width - (height * 240 / 256)) * customPosX / 2);
-            width = (int) (height * 240 * customPosX / 256);
-        } else {
-            x = 0;
-        }
+    int oldWidth=width;
+    if (customPos) {
+        x = (int) ((width - (height * 240 / 256)) * customPosX / 2);
+        width = (int) (height * 240 * customPosX / 256);
+    }
+    // x сохраняет vX — левое смещение центрированного вьюпорта (GameScreen).
+    // При scale<100 оружие/прицел должны привязываться к правому краю
+    // видимой области (vX+vW), а не к правому краю полного холста (vW).
         if (centreAlign && imgWeapon != null) x += imgWeapon.getWidth() / 2;
         
 
@@ -170,72 +179,74 @@ public final class Weapon {
             if (twoHands || !leftHand) {
             if (isFire()) {
                 if (imgFire != null) 
-                    g.drawImage(imgFire, width - dx_fire + dx + x, height - dy_fire + dy + y, 3); // 3=2+1 = VCENTER+HCENTER
+                    drawImage(g,images,imgFire, width - dx_fire + dx + x, height - dy_fire + dy + y, 3); // 3=2+1 = VCENTER+HCENTER
                 
             }
             if(imgWeapon != null) 
-                g.drawImage(imgWeapon, width + dx + x, height + dy + y, 40); // 40=32+8 = BOTTOM+RIGHT
+                drawImage(g,images,imgWeapon, width + dx + x, height + dy + y, 40); // 40=32+8 = BOTTOM+RIGHT
             }
             
             if (twoHands || leftHand) {
                 if (isFire() && imgFire != null) 
-                        g.drawRegion(imgFire, 0, 0, imgFire.getWidth(), imgFire.getHeight(), 2, oldWidth-(width - dx_fire + dx + x), height - dy_fire + dy + y, 3); // 3=2+1 = VCENTER+HCENTER
+                        drawRegion(g,images,imgFire, 0, 0, imgFire.getWidth(), imgFire.getHeight(), 2, oldWidth-(width - dx_fire + dx + x), height - dy_fire + dy + y, 3); // 3=2+1 = VCENTER+HCENTER
                 
                 if(imgWeapon != null) 
-                    g.drawRegion(imgWeapon, 0, 0, imgWeapon.getWidth(), imgWeapon.getHeight(), 2, oldWidth-(width + dx + x), height + dy + y, 36); // 36=32+4 = BOTTOM+LEFT
+                    drawRegion(g,images,imgWeapon, 0, 0, imgWeapon.getWidth(), imgWeapon.getHeight(), 2, oldWidth-(width + dx + x), height + dy + y, 36); // 36=32+4 = BOTTOM+LEFT
             }
         } else {
             if (twoHands || !leftHand) {
             if (isFire()) {
                 if(imgFire != null) 
-                    g.drawImage(imgFire, width + dx + x, height + dy + y, 40); // 40=32+8 = BOTTOM+RIGHT
+                    drawImage(g,images,imgFire, width + dx + x, height + dy + y, 40); // 40=32+8 = BOTTOM+RIGHT
             } else if(imgWeapon != null) {
-                g.drawImage(imgWeapon, width + dx + x, height + dy + y, 40); // 40=32+8 = BOTTOM+RIGHT
+                drawImage(g,images,imgWeapon, width + dx + x, height + dy + y, 40); // 40=32+8 = BOTTOM+RIGHT
             }
             }
 
             if (twoHands || leftHand) {
                 if (isFire()) {
                     if (imgFire != null) 
-                        g.drawRegion(imgFire, 0, 0, imgFire.getWidth(), imgFire.getHeight(), 2, oldWidth-(width + dx + x), height + dy + y, 36);// 3=2+1 = VCENTER+HCENTER
+                        drawRegion(g,images,imgFire, 0, 0, imgFire.getWidth(), imgFire.getHeight(), 2, oldWidth-(width + dx + x), height + dy + y, 36);// 3=2+1 = VCENTER+HCENTER
                 } else if(imgWeapon != null) {
-                    g.drawRegion(imgWeapon, 0, 0, imgWeapon.getWidth(), imgWeapon.getHeight(), 2, oldWidth-(width + dx + x), height + dy + y, 36); // 36=32+4 = BOTTOM+LEFT
+                    drawRegion(g,images,imgWeapon, 0, 0, imgWeapon.getWidth(), imgWeapon.getHeight(), 2, oldWidth-(width + dx + x), height + dy + y, 36); // 36=32+4 = BOTTOM+LEFT
                 }
             }
         }
-        if (meleeAnim) dy = (short) (dy_max - dy);
+        // sway excised (kordos): gun sprite is pinned at dx=dy=0.
         dx_max = dxmb;
         dx = dxb;
 
     }
 
-    public final void drawSight(Graphics g, int x, int y, int width, int height) {
-        if (ignoreSightOnDraw) draw(g, x, y, width, height);
+    public final void drawSight(Graphics g,int x,int y,int width,int height) {drawSight(g,null,x,y,width,height);}
+    public final void drawSightNative(ScreenImages images,int x,int y,int width,int height) {drawSight(null,images,x,y,width,height);}
+
+    private void drawSight(Graphics g,ScreenImages images,int x,int y,int width,int height) {
+        if (ignoreSightOnDraw) draw(g,images,x,y,width,height);
         
         if ((sight == null && fileSight != null) || (sightWeapon == null && fileSightWeapon != null)) 
             createSights(width, height);
         
         if (sight == null && sightWeapon == null) return;
         
-        if (meleeAnim) {
-            dx = (short) (dx_max - dx);
-            dy = (short) (dy_max - dy);
-        }
-        
         if (sightWeapon != null) {
             if (!twoHands) {
-                g.drawImage(sightWeapon, width / 2, height + y + dy, Graphics.BOTTOM | Graphics.HCENTER);
+                drawImage(g,images,sightWeapon, x + width / 2, height + y + dy, Graphics.BOTTOM | Graphics.HCENTER);
             } else {
-                g.drawImage(sightWeapon, width / 2, height + y + dy, Graphics.BOTTOM | Graphics.LEFT);
-                g.drawRegion(sightWeapon, 0, 0, sightWeapon.getWidth(), sightWeapon.getHeight(), Sprite.TRANS_MIRROR, width / 2, height + y + dy, Graphics.BOTTOM | Graphics.RIGHT);
+                drawImage(g,images,sightWeapon, x + width / 2, height + y + dy, Graphics.BOTTOM | Graphics.LEFT);
+                drawRegion(g,images,sightWeapon, 0, 0, sightWeapon.getWidth(), sightWeapon.getHeight(), Sprite.TRANS_MIRROR, x + width / 2, height + y + dy, Graphics.BOTTOM | Graphics.RIGHT);
             }
         }
-        if (sight != null) g.drawImage(sight, 0, y, Graphics.TOP | Graphics.LEFT);
+        if (sight != null) drawImage(g,images,sight, x, y, Graphics.TOP | Graphics.LEFT);
         
-        if (meleeAnim) {
-            dx = (short) (dx_max - dx);
-            dy = (short) (dy_max - dy);
-        }
+    }
+
+    private static void drawImage(Graphics g,ScreenImages images,Image image,int x,int y,int anchor) {
+        if(images!=null) images.drawImage(image,x,y,anchor);else g.drawImage(image,x,y,anchor);
+    }
+    private static void drawRegion(Graphics g,ScreenImages images,Image image,int sx,int sy,int w,int h,int transform,int x,int y,int anchor) {
+        if(images!=null) images.drawRegion(image,sx,sy,w,h,transform,x,y,anchor);
+        else g.drawRegion(image,sx,sy,w,h,transform,x,y,anchor);
     }
 
     public void renderSplinter(DirectX7 g3d) {
@@ -289,41 +300,10 @@ public final class Weapon {
             
         }
 
-        if (isFire() && canShoot) {
-            dx = (short) (dx + (Math.abs(widthShift) << 1) * QFPS.frameTime / anima * attackIntensity);
-            dy = (short) (dy + (Math.abs(heightShift) << 1) * QFPS.frameTime / anima * attackIntensity);
-        }
-
-        if (shake && frame >= -1) {
-            if (anima != 17) {
-                dx += (byte) (widthShift * QFPS.frameTime / anima);
-                dy += (byte) (heightShift * QFPS.frameTime / anima);
-            }
-            shake = false;
-        } else {
-            dx = (short) (dx + -dx * QFPS.frameTime / anima / 6);
-            dy = (short) (dy + -dy * QFPS.frameTime / anima / 6);
-        }
-
-        if (dy <= 0) {
-            dy = 0;
-            heightShift = (short) (-heightShift);
-        }
-
-        if (dy > dy_max) {
-            dy = dy_max;
-            heightShift = (short) (-heightShift);
-        }
-
-        if (dx <= 0) {
-            dx = 0;
-            widthShift = (short) (-widthShift);
-        }
-
-        if (dx >= dx_max) {
-            dx = dx_max;
-            widthShift = (short) (-widthShift);
-        }
+        // Weapon sway fully excised (walk bob + fire kick springs): the gun
+        // sprite is pinned at dx=dy=0 — no per-frame spring math at all.
+        dx = 0;
+        dy = 0;
 
         if (fire && canShoot) {
             Matrix mat = player.getCharacter().getTransform();
@@ -419,7 +399,9 @@ public final class Weapon {
         if (frame == -1) {
             if (magazine.rounds > 0) {
                 frame = 0;
-                if(shootLight) g3d.shootIntensity=g3d.shootLength=shotTime*90;
+                if(shootLight) {
+                    g3d.shootIntensity=g3d.shootLength=shotTime*90;
+                }
                 
                 if (shoot != null && Main.isSounds && Main.sounds != 0) {
                     Asset.getSound(reload).stop();

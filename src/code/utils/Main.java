@@ -10,6 +10,7 @@ import code.Gameplay.Shop;
 import code.HUD.Base.Font;
 import code.AI.Player;
 import code.Rendering.Texture;
+import code.Rendering.DirectX7;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -60,8 +61,7 @@ public final class Main extends MIDlet {
             low_patron_icon, patron_no_weapon_icon;
 
     public static String[] splash;
-    public static String[] stepSound = null;
-    public static String jumpSound = null;
+    // stepSound/jumpSound removed (footstep sounds excised, kordos).
     public static String menuMusic = null;
 
     public static boolean canSave = true, canSelectLevel,
@@ -81,6 +81,39 @@ public final class Main extends MIDlet {
     public static boolean hidesight;
     public static int fogQ = 2; //0-off 1 - lq 2 - hq
     public static int pixelsQ = 2; //0-4xmax 1 - 2xmax 2 - 1xmax
+    public static final int renderer = DirectX7.M3G;
+    public static boolean m3gPerspective = true;
+    // True-3D hardware-lit world pass (M3GLitRenderer). 0=off, 1=ambient+
+    // directional+weapon omni flash, 2=ambient+directional only. Off keeps
+    // every previous build/rasterizer bit-identical.
+    public static int m3gWorldLighting = 1; // engine-side default; per-texture opt-in via drawmode 6
+    public static int m3gLitAmbient = 32;     // 0..255 ambient lamp strength (dark by default)
+    public static int m3gLitAmbCol = 0xffffff; // ambient lamp RGB (M3G_LIT_AMBCOL=R,G,B)
+    public static int m3gLitDirCol = 0xffffff; // directional RGB (M3G_LIT_DIRCOL)
+    public static int m3gOmniCol = 0xffffff;   // omni flash RGB (M3G_OMNI_COL)
+    public static int m3gLitDir = 150;        // 0..255 directional strength
+    public static int m3gOmniBase = 0;        // idle omni floor (0..255->I)
+    public static int m3gOmniFlash = 204;     // muzzle-flash peak (0..255->I)
+    public static int m3gOmniHalfDistX = 4000; // half-distance, % of distX
+    public static int m3gLitAmbPulse = 64;    // ambient flash boost (0..255->dI)
+    public static int m3gOmniOffsetX = 8, m3gOmniOffsetY = -6, m3gOmniOffsetZ = -45; // % of focal
+    public static int m3gLitNear = -1, m3gLitFar = 600000; // -1: auto = 1*distX (anti z-fight)
+    public static boolean m3gLitNoVertexColors = false; // 1 strips baked lightmap
+    public static boolean m3gLitFlipWinding = false; // rescue only: CW derived from pack()
+    public static boolean m3gLitCullNone = false; // CULL_BACK w/ per-poly winding normalization
+    public static int m3gLitSelfTest = 0; // seconds to flash omni+ambient at spawn
+    public static int m3gLitMip = 0;      // 1: hw NEAREST_MIPMAP_NEAREST chains, 0: base level
+    public static boolean m3gLitNormalViz = false; // debug: paint geometry by its normals
+    public static int m3gLitDebug = 0; // 1: unlit white-silhouette probe (geometry isolation)
+    public static int m3gLitDist = 0;  // >0: drop lit polys fully beyond this view depth
+    public static int m3gLitFlat = 0;  // 1: SHADE_FLAT (cheaper software-raster lighting)
+    public static int m3gLitDyn = 0;   // 1: auto distance cull tracking the target FPS
+    public static int m3gLitFps = 20;  // dyn-dist target frames per second
+    public static int m3gLitStatic = 0; // 1: cache static-poly attributes (world geometry)
+    public static int m3gOmniCull = 0;  // >0: cap the distance cull here while the flash lives
+    public static int m3gLitMinPx = 0;  // >0: drop lit polys whose screen bbox is smaller
+    public static int m3gScreenScale = 100; // viewport % of canvas (world pass only)
+    public static boolean weaponSway = true; // melee/fire sway of the HUD gun sprite
     public static int persQ = 2;
     public static int availableLevel = 1; // номер доступного уровня
     public static boolean forceLQFog = false;
@@ -89,12 +122,12 @@ public final class Main extends MIDlet {
 
     public static int music = 100;
     public static int sounds = 100;
-    public static int footsteps = 100;
+    // footsteps volume removed (footstep sounds excised, kordos).
     public static int mouseSpeed = 66;
 
     public static boolean isMusic = true;
     public static boolean isSounds = true;
-    public static boolean isFootsteps = true;
+    // isFootsteps removed (footstep sounds excised, kordos).
     public static Sound musicPlayer = Sound.createMusicPlayer();
 
     public static boolean verticalShopScroll = false;
@@ -202,7 +235,7 @@ public final class Main extends MIDlet {
                 DataInputStream var6 = new DataInputStream(var5);
                 music = var6.readInt();
                 sounds = var6.readInt();
-                footsteps = var6.readInt();
+                var6.readInt(); // legacy footsteps slot (removed; keep RMS layout)
                 displaySize = var6.readInt();
                 availableLevel = var6.readInt();
                 setPersQ(var6.readInt());
@@ -242,6 +275,8 @@ public final class Main extends MIDlet {
             defaultSettings();
         }
 
+        loadRendererSettings();
+
         tmp = settings.getNoLang("OPEN_LEVELS");
         if(tmp != null) {
             if(tmp.equals("ALL")) availableLevel = lastLevel;
@@ -265,10 +300,74 @@ public final class Main extends MIDlet {
         setCurrent(new SplashScreen(this));
     }
 
+    private static void loadRendererSettings() {
+        // M3G-only gameplay ignores the old Renderer choice without deleting its
+        // store or changing the original settings/game-save record layouts.
+        m3gPerspective = settings.getIntNoLang("M3G_PERSPECTIVE",1)!=0;
+        // M3G_LIT key removed: hardware light is per-texture now — render
+        // mode 6 opts a texture into the true-3D lit pass (was linear fog).
+        m3gLitAmbient = settings.getIntNoLang("M3G_LIT_AMBIENT", 32);
+        m3gLitAmbCol = readRgb(settings, "M3G_LIT_AMBCOL", 0xffffff);
+        m3gLitDirCol = readRgb(settings, "M3G_LIT_DIRCOL", 0xffffff);
+        m3gOmniCol = readRgb(settings, "M3G_OMNI_COL", 0xffffff);
+        m3gLitDir = settings.getIntNoLang("M3G_LIT_DIR", 150);
+        m3gOmniBase = settings.getIntNoLang("M3G_OMNI_BASE", 0);
+        m3gOmniFlash = settings.getIntNoLang("M3G_OMNI_FLASH", 204);
+        m3gOmniHalfDistX = settings.getIntNoLang("M3G_OMNI_HALFX", 4000);
+        m3gLitAmbPulse = settings.getIntNoLang("M3G_LIT_AMBPULSE", 64);
+        m3gOmniOffsetX = settings.getIntNoLang("M3G_OMNI_X", 8);
+        m3gOmniOffsetY = settings.getIntNoLang("M3G_OMNI_Y", -6);
+        m3gOmniOffsetZ = settings.getIntNoLang("M3G_OMNI_Z", -45);
+        m3gLitNear = settings.getIntNoLang("M3G_LIT_NEAR", -1);
+        m3gLitFar = settings.getIntNoLang("M3G_LIT_FAR", 600000);
+        m3gLitNoVertexColors = settings.getIntNoLang("M3G_LIT_NOVCOL", 0) == 1;
+        m3gLitFlipWinding = settings.getIntNoLang("M3G_LIT_FLIP", 0) == 1;
+        m3gLitCullNone = settings.getIntNoLang("M3G_LIT_CULL", 1) == 0;
+        m3gLitSelfTest = settings.getIntNoLang("M3G_LIT_SELFTEST", 0);
+        m3gLitMip = settings.getIntNoLang("M3G_LIT_MIP", 0);
+        m3gLitNormalViz = settings.getIntNoLang("M3G_LIT_NORMALVIZ", 0) == 1;
+        m3gLitDebug = settings.getIntNoLang("M3G_LIT_DEBUG", 0);
+        m3gLitDist = settings.getIntNoLang("M3G_LIT_DIST", 0);
+        m3gLitFlat = settings.getIntNoLang("M3G_LIT_FLAT", 0);
+        m3gLitDyn = settings.getIntNoLang("M3G_LIT_DYN", 0);
+        m3gLitFps = settings.getIntNoLang("M3G_LIT_FPS", 20);
+        m3gLitStatic = settings.getIntNoLang("M3G_LIT_STATIC", 0);
+        m3gOmniCull = settings.getIntNoLang("M3G_OMNI_CULL", 0);
+        m3gLitMinPx = settings.getIntNoLang("M3G_LIT_MINPX", 0);
+        m3gScreenScale = Math.max(25, Math.min(100, settings.getIntNoLang("M3G_SCREEN_SCALE", 100)));
+        weaponSway = settings.getIntNoLang("WEAPON_SWAY", 1) == 1;
+        // Menu-driven hardware toggles (Setting screen) persist separately.
+        byte[] fx = RmsUtils.openStore("Quantum.M3GFx");
+        if(fx != null && fx.length >= 4) {
+            // fx[0]/HW light: per-texture drawmode 6 owns the lit pass now;
+            // stale RMS lit bytes must not change that (layout kept).
+            m3gLitMip = (fx[1] & 0xff) != 0 ? 1 : 0;
+            m3gScreenScale = Math.max(25, Math.min(100, fx[2] & 0xff));
+            m3gLitNoVertexColors = (fx[3] & 0xff) == 1;
+        }
+        byte[] perspectiveSetting = RmsUtils.openStore("Quantum.M3GPerspective");
+        if(perspectiveSetting!=null && perspectiveSetting.length==1
+                && (perspectiveSetting[0]==0 || perspectiveSetting[0]==1))
+            m3gPerspective=perspectiveSetting[0]==1;
+    }
+
+    /** "R,G,B" triple from the level ini (M3G light tint keys), else def. */
+    private static int readRgb(GameIni ini, String key, int def) {
+        String s = ini.get(key);
+        if(s == null) return def;
+        try {
+            int[] c = StringTools.cutOnInts(s, ',');
+            if(c == null || c.length < 3) return def;
+            int r = Math.max(0, Math.min(255, c[0]));
+            int gch = Math.max(0, Math.min(255, c[1]));
+            int b = Math.max(0, Math.min(255, c[2]));
+            return (r << 16) | (gch << 8) | b;
+        } catch(Exception e) { return def; }
+    }
+
     private static void defaultSettings() {
         music = 100;
         sounds = 100;
-        footsteps = 100;
         displaySize = 80;
         availableLevel = 1;
         persQ = 2;
@@ -424,13 +523,21 @@ public final class Main extends MIDlet {
     }
 
     public final void saveSettingToStore() {
+        RmsUtils.removeStore("Quantum.Renderer");
+        RmsUtils.saveStore("Quantum.Renderer", new byte[]{(byte)renderer});
+        RmsUtils.removeStore("Quantum.M3GPerspective");
+        RmsUtils.saveStore("Quantum.M3GPerspective",new byte[]{(byte)(m3gPerspective?1:0)});
+        RmsUtils.removeStore("Quantum.M3GFx");
+        RmsUtils.saveStore("Quantum.M3GFx", new byte[]{
+            (byte) m3gWorldLighting, (byte) m3gLitMip, (byte) m3gScreenScale,
+            (byte) (m3gLitNoVertexColors ? 1 : 0)});
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             DataOutputStream dos = new DataOutputStream(baos);
 
             dos.writeInt(music);
             dos.writeInt(sounds);
-            dos.writeInt(footsteps);
+            dos.writeInt(100); // legacy footsteps slot (removed; keep RMS layout)
             dos.writeInt(displaySize);
             dos.writeInt(availableLevel);
             dos.writeInt(persQ);

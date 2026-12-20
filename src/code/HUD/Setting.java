@@ -1,6 +1,7 @@
 package code.HUD;
 
 import code.HUD.Base.Selectable;
+import code.Rendering.DirectX7;
 import code.utils.IniFile;
 import code.utils.Main;
 import code.utils.canvas.MyCanvas;
@@ -24,7 +25,7 @@ public final class Setting extends Selectable {
 
         IniFile lang = Main.getGameText();
 		
-        String[] options = new String[20 + (hasLangSelect() ? 1 : 0)];
+        String[] options = new String[itemCount()];
         boolean[] center = new boolean[options.length];
         set(Main.getFont(), options, null, lang.get("BACK"), center);
         setItems();
@@ -48,8 +49,25 @@ public final class Setting extends Selectable {
 		setRightSoft(Main.getGameText().get("BACK"));
 	}
 
+    private int itemCount() {
+        return 20+(hasLangSelect()?1:0);
+    }
+
+    private static String langGetDef(IniFile lang, String key, String def) {
+        String s = lang.get(key);
+        return s == null || s.equals(key) ? def : s;
+    }
+
     private void setItems() {
         IniFile lang = Main.getGameText();
+        if(getItems().length!=itemCount()) {
+            int index=itemIndex();
+            boolean left=list.left;
+            String[] items=new String[itemCount()];
+            set(Main.getFont(),items,null,lang.get("BACK"),new boolean[items.length]);
+            list.left=left;
+            setItemIndex(Math.min(index,items.length-1));
+        }
         String[] var2;
         int i = 0;
         var2 = this.getItems();
@@ -61,10 +79,6 @@ public final class Setting extends Selectable {
         ms[i] = false;
         if(Main.music > 0 && Main.isMusic) var2[i] = lang.get("MUSIC_VOLUME") + ":" + Main.music;
         ms[i] = false;
-        i++;
-        var2[i] = lang.get("FOOTSTEPS_VOLUME") + ":" + lang.get("OFF");
-        ms[i] = false;
-        if(Main.footsteps > 0 && Main.isFootsteps) var2[i] = lang.get("FOOTSTEPS_VOLUME") + ":" + Main.footsteps;
         i++;
         var2[i] = lang.get("SOUNDS_VOLUME") + ":" + lang.get("OFF");
         ms[i] = false;
@@ -84,22 +98,18 @@ public final class Setting extends Selectable {
         var2[i] = lang.get("PERF") + ":";
         i++;
         ms[i - 1] = true;
-        var2[i] = lang.get("DISPLAY_SIZE") + ":" + Main.getDisplaySize();
+        var2[i] = langGetDef(lang, "M3G_VIEWPORT", "Viewport") + ":" + Main.m3gScreenScale + "%";
         i++;
         ms[i - 1] = false;
-        var2[i] = lang.get("PERSQ") + ":" + Main.persQ * 25;
+
+        var2[i] = langGetDef(lang, "M3G_HWMIP", "HW mip") + ":"
+                + (Main.m3gLitMip == 1 ? lang.get("ON") : lang.get("OFF"));
+        ms[i] = false;
         i++;
 
-        var2[i] = lang.get("TEXQ") + ":" + lang.get("HQ");
+        var2[i] = langGetDef(lang, "M3G_BAKED", "Baked light") + ":"
+                + (Main.m3gLitNoVertexColors ? lang.get("OFF") : lang.get("ON"));
         ms[i] = false;
-        if(Main.pixelsQ == 0) var2[i] = lang.get("TEXQ") + ":" + lang.get("LLQ");
-        if(Main.pixelsQ == 1) var2[i] = lang.get("TEXQ") + ":" + lang.get("LQ");
-        i++;
-
-        var2[i] = lang.get("FOGQ") + ":" + lang.get("HQ");
-        ms[i] = false;
-        if(Main.fogQ == 0) var2[i] = lang.get("FOGQ") + ":" + lang.get("OFF");
-        if(Main.fogQ == 1) var2[i] = lang.get("FOGQ") + ":" + lang.get("LLQ");
         i++;
         var2[i] = lang.get("CORPSES") + ":" + (Main.isCorpses() ? lang.get("ON") : lang.get("OFF"));
         ms[i] = false;
@@ -107,7 +117,8 @@ public final class Setting extends Selectable {
         var2[i] = lang.get("BLOOD") + ":" + (this.main.isBlood() ? lang.get("ON") : lang.get("OFF"));
         ms[i] = false;
         i++;
-        var2[i] = lang.get("MIPMAPPING") + ":" + (Main.isMipMapping() ? lang.get("ON") : lang.get("OFF"));
+        var2[i] = langGetDef(lang, "M3G_OMNI", "Omni flash") + ":"
+                + (Main.m3gWorldLighting == 1 ? lang.get("ON") : lang.get("OFF"));
         ms[i] = false;
         i++;
         var2[i] = lang.get("FRAMESKIP") + ":" + (Main.isFrameskip() ? lang.get("ON") : lang.get("OFF"));
@@ -137,6 +148,12 @@ public final class Setting extends Selectable {
         var2[i] = lang.get("DEBUG") + ":" + (DeveloperMenu.debugMode ? lang.get("ON") : lang.get("OFF"));
         ms[i] = false;
         i++;
+        if(Main.renderer==DirectX7.M3G) {
+            String label=lang.get("M3G_PERSPECTIVE");
+            if(label==null) label="HW perspective";
+            var2[i]=label+": "+lang.get(Main.m3gPerspective?"ON":"OFF");
+            ms[i]=false;
+        }
     }
 
     protected final void paint(Graphics g) {
@@ -168,9 +185,12 @@ public final class Setting extends Selectable {
 
     protected final void onKey5() {
         int var1 = this.itemIndex();
+        if(Main.renderer==DirectX7.M3G && var1==getItems().length-1) {
+            Main.m3gPerspective=!Main.m3gPerspective;
+            setItems();repaint();return;
+        }
         int id = 0;
         id++;//Audio
-        id++;
         id++;
         id++;
         id++;//Conrols
@@ -212,16 +232,6 @@ public final class Setting extends Selectable {
         id++;
 
         if(var1 == id) {
-            if(Main.isFootsteps) {
-                Main.footsteps -= 10;
-                if(Main.footsteps < 0) Main.footsteps = 0;
-                if(Main.footsteps > 100) Main.footsteps = 100;
-                if(Main.footsteps == 0) Main.isFootsteps = false;
-            }
-        }
-        id++;
-
-        if(var1 == id) {
             if(Main.isSounds) {
                 Main.sounds -= 10;
                 if(Main.sounds < 0) Main.sounds = 0;
@@ -236,19 +246,20 @@ public final class Setting extends Selectable {
         id++;
         id++;//KEYS
         id++;//Perfomance
-        if(var1 == id) Main.setDisplaySize(Main.getDisplaySize() - 5);
+        if(var1 == id) {
+            Main.m3gScreenScale -= 25;
+            if(Main.m3gScreenScale < 25) Main.m3gScreenScale = 25;
+        }
         id++;
-        if(var1 == id) Main.setPersQ(Math.max(0, Main.persQ - 1));
+        if(var1 == id) Main.m3gLitMip = 0;
         id++;
-        if(var1 == id) Main.pixelsQ = (Math.max(0, Main.pixelsQ - 1));
-        id++;
-        if(var1 == id) Main.fogQ = (Math.max(0, Main.fogQ - 1));
+        if(var1 == id) Main.m3gLitNoVertexColors = true;
         id++;
         if(var1 == id) Main.corpses = false;
         id++;
         if(var1 == id) Main.blood = false;
         id++;
-        if(var1 == id) Main.mipMapping = false;
+        if(var1 == id) { if(Main.m3gWorldLighting > 0) Main.m3gWorldLighting = 2; }
         id++;
         if(var1 == id) Main.frameskip = false;
         id++;
@@ -271,6 +282,7 @@ public final class Setting extends Selectable {
             if(menu instanceof PauseScreen) ((PauseScreen) menu).reloadText();
 		}
         id++;
+        if(Main.renderer==DirectX7.M3G && var1==id) Main.m3gPerspective=false;
         this.setItems();
         this.repaint();
     }
@@ -291,16 +303,6 @@ public final class Setting extends Selectable {
         id++;
 
         if(var1 == id) {
-            if(Main.isFootsteps) {
-                Main.footsteps += 10;
-                if(Main.footsteps < 0) Main.footsteps = 0;
-                if(Main.footsteps > 100) Main.footsteps = 100;
-            }
-            if(!Main.isFootsteps) Main.isFootsteps = true;
-        }
-        id++;
-
-        if(var1 == id) {
             if(Main.isSounds) {
                 Main.sounds += 10;
                 if(Main.sounds < 0) Main.sounds = 0;
@@ -315,19 +317,20 @@ public final class Setting extends Selectable {
         id++;
         id++;//KEYS
         id++;//Perfomance
-        if(var1 == id) Main.setDisplaySize(Main.getDisplaySize() + 5);
+        if(var1 == id) {
+            Main.m3gScreenScale += 25;
+            if(Main.m3gScreenScale > 100) Main.m3gScreenScale = 100;
+        }
         id++;
-        if(var1 == id) Main.setPersQ(Math.min(4, Main.persQ + 1));
+        if(var1 == id) Main.m3gLitMip = 1;
         id++;
-        if(var1 == id) Main.pixelsQ = (Math.min(2, Main.pixelsQ + 1));
-        id++;
-        if(var1 == id) Main.fogQ = (Math.min(2, Main.fogQ + 1));
+        if(var1 == id) Main.m3gLitNoVertexColors = false;
         id++;
         if(var1 == id) Main.corpses = true;
         id++;
         if(var1 == id) Main.blood = true;
         id++;
-        if(var1 == id) Main.mipMapping = true;
+        if(var1 == id) { if(Main.m3gWorldLighting > 0) Main.m3gWorldLighting = 1; }
         id++;
         if(var1 == id) Main.frameskip = true;
         id++;
@@ -350,6 +353,7 @@ public final class Setting extends Selectable {
             if(menu instanceof PauseScreen) ((PauseScreen) menu).reloadText();
         }
         id++;
+        if(Main.renderer==DirectX7.M3G && var1==id) Main.m3gPerspective=true;
         this.setItems();
         this.repaint();
     }
