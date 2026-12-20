@@ -750,7 +750,7 @@ def write_config():
         "// Мир: 4-й блок со старым саркофагом, 1-й блок, труба, градирни, АБК, КПП\r\n"
         "\r\n"
         "WORLD_MODEL=/gamedata/maps/chaes/chaes_draft.3d\r\n"
-        "WORLD_TEXTURE=/gamedata/maps/chaes/chaes_atlas.png,/gamedata/maps/chaes/chaes_atlas.png\r\n"
+        "WORLD_TEXTURE=/gamedata/maps/chaes/chaes_atlas.png\r\n"
         "WORLD_SCALE=24\r\n"
         "\r\n"
         "SKYBOX_2D=/sky/ss.png,0.6,-18,60\r\n"
@@ -814,6 +814,8 @@ def write_readme(report):
 Черновые текстуры: процедурный атлас (бетон, ржавчина, металл, асфальт,
 трава, стекло, предупреждающие полосы, панель саркофага, кирпич, бетон градирен,
 полосы трубы, щебень). UV-байты 1:1 на блоки атласа (тексель = uv*size >> 8).
+Весь мир — один текстурный слот (slot 0): единственный атлас в WORLD_TEXTURE,
+все полигоны модели с material 0, других слотов нет.
 
 Сборка в игру
 -------------

@@ -94,6 +94,8 @@ def main():
                 bad_deg += 1
     check(bad_idx == 0, 'all indices in range')
     check(bad_deg == 0, 'no degenerate polygons')
+    mats = set(rec[3] for me in model['meshes'] for rec in me['tris'] + me['quads'])
+    check(mats == {0}, f'single texture slot used (materials: {sorted(mats)})')
 
     print('== winding convention ==')
     cal = parse3d(os.path.join(ROOT, 'CBlock1_00.3d'))
@@ -132,6 +134,7 @@ def main():
             k, v = line.split('=', 1)
             keys[k.strip()] = v.strip()
     check(keys.get('WORLD_MODEL', '').endswith('chaes_draft.3d'), 'WORLD_MODEL points at the draft')
+    check(',' not in keys.get('WORLD_TEXTURE', ''), 'WORLD_TEXTURE: single texture slot')
     check(keys.get('WORLD_SCALE') == '24', 'WORLD_SCALE=24')
     check(keys.get('WEATHER') == 'RAIN', 'WEATHER=RAIN')
     sx, sy, sz = (int(v) for v in keys['START'].rstrip(';').split(','))

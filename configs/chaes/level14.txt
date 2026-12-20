@@ -2,7 +2,7 @@
 // Мир: 4-й блок со старым саркофагом, 1-й блок, труба, градирни, АБК, КПП
 
 WORLD_MODEL=/gamedata/maps/chaes/chaes_draft.3d
-WORLD_TEXTURE=/gamedata/maps/chaes/chaes_atlas.png,/gamedata/maps/chaes/chaes_atlas.png
+WORLD_TEXTURE=/gamedata/maps/chaes/chaes_atlas.png
 WORLD_SCALE=24
 
 SKYBOX_2D=/sky/ss.png,0.6,-18,60
