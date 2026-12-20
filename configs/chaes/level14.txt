@@ -1,0 +1,30 @@
+// Черновой уровень ЧАЭС (draft) - сгенерирован scripts/build_chaes_draft.py
+// Мир: 4-й блок со старым саркофагом, 1-й блок, труба, градирни, АБК, КПП
+
+WORLD_MODEL=/gamedata/maps/chaes/chaes_draft.3d
+WORLD_TEXTURE=/gamedata/maps/chaes/chaes_atlas.png,/gamedata/maps/chaes/chaes_atlas.png
+WORLD_SCALE=24
+
+SKYBOX_2D=/sky/ss.png,0.6,-18,60
+SKYBOX_REPEAT_X=4
+SKYBOX_REPEAT_Y=2
+SKYBOX_GROUND_COLOR=74,130,206
+SKYBOX_ALWAYS=1
+
+MUSIC=/gamedata/sounds/ambient/amc1.mp3
+
+DIST=22000
+CHUNK_SIZE=39000
+DELETE_IN_DISTANCE=1
+
+START=110400,200,-76800;
+
+FOGD=18000
+FOGCR=74
+FOGCG=130
+FOGCB=206
+DMODE=3
+
+WEATHER=RAIN
+WEATHER_PARTICLES_COUNT=140
+WEATHER_PARTICLES_SIZE=22
