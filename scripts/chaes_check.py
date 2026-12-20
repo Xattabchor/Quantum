@@ -146,7 +146,7 @@ def main():
     atlas = Image.open(ATLAS).convert('RGB')
     for name, cam, target, fov in (
             ('preview_overview', (26000, 10500, -21000), (9500, 1300, 0), 1.15),
-            ('preview_sarcophagus', (10200, 420, -10500), (10500, 1350, 200), 1.3),
+            ('preview_sarcophagus', (9900, 300, -12500), (10500, 1300, 300), 1.05),
             ('preview_road', (-11800, 550, -3150), (9500, 900, -2200), 1.1)):
         img = render(model, atlas, cam, target, fov)
         path = os.path.join(OUT_DOCS, name + '.png')
@@ -163,7 +163,7 @@ def render(model, atlas, cam, target, fov, w=800, h=520):
     fwd = norm((target[0] - cam[0], target[1] - cam[1], target[2] - cam[2]))
     right = norm(cross(fwd, (0, 1, 0)))
     up = cross(right, fwd)
-    img = Image.new('RGB', (w, h), (120, 128, 140))
+    img = Image.new('RGB', (w, h), (150, 153, 158))
     px = img.load()
     light = norm((-0.5, 0.8, -0.6))
     f = fov * w
@@ -196,9 +196,10 @@ def render(model, atlas, cam, target, fov, w=800, h=520):
             tris.append((zavg, pts, uvs, shade))
     tris.sort(key=lambda t: -t[0])
     for zavg, pts, uvs, shade in tris:
+        fog_t = min(0.55, 1.0 - math.exp(-zavg / 45000.0))   # light haze like the photo
         n = 3 if len(pts) == 3 else 4
         for tri in ((0, 1, 2),) if n == 3 else ((0, 1, 2), (0, 2, 3)):
-            raster_tri(px, w, h, [pts[t] for t in tri], [uvs[t] for t in tri], atlas, shade)
+            raster_tri(px, w, h, [pts[t] for t in tri], [uvs[t] for t in tri], atlas, shade, fog_t)
     return img
 
 
@@ -211,7 +212,7 @@ def cross(a, b):
     return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
-def raster_tri(px, w, h, pts, uvs, atlas, shade):
+def raster_tri(px, w, h, pts, uvs, atlas, shade, fog_t=0.0):
     (x0, y0, _), (x1, y1, _), (x2, y2, _) = pts
     det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
     if abs(det) < 1e-9:
@@ -235,7 +236,12 @@ def raster_tri(px, w, h, pts, uvs, atlas, shade):
             tx = min(aw - 1, int(u * aw) >> 8)
             ty = min(ah - 1, int(v * ah) >> 8)
             r, g, b = ap[tx, ty]
-            px[x, y] = (int(r * shade), int(g * shade), int(b * shade))
+            r, g, b = r * shade, g * shade, b * shade
+            if fog_t > 0:
+                r = r * (1 - fog_t) + 150 * fog_t
+                g = g * (1 - fog_t) + 153 * fog_t
+                b = b * (1 - fog_t) + 161 * fog_t
+            px[x, y] = (int(r), int(g), int(b))
 
 
 if __name__ == '__main__':

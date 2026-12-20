@@ -19,7 +19,7 @@
 
 Геометрия и бюджет
 ------------------
-  u4_sarcophagus   quads=  771 tris=  30 verts= 1084  tri-equiv= 1572
+  u4_sarcophagus   quads=  844 tris=  30 verts= 1217  tri-equiv= 1718
   u1_block         quads=  308 tris=   0 verts=  360  tri-equiv=  616
   u2_u3            quads=  150 tris=   0 verts=  184  tri-equiv=  300
   vent_stack       quads=   21 tris=  32 verts=   42  tri-equiv=   74
@@ -29,7 +29,7 @@
   fence            quads=  166 tris=   0 verts=  248  tri-equiv=  332
   misc_yard        quads=  142 tris=   0 verts=  232  tri-equiv=  284
   ground           quads=  324 tris=   0 verts=  364  tri-equiv=  648
-  ИТОГО tri-equiv: 4374
+  ИТОГО tri-equiv: 4520
 
 Раскладка: основной бюджет - 4-й блок со старым саркофагом (арка, обрушенная
 гребёнка западного фасада, мачта вентиляции, машинный зал), затем 1-й блок,
