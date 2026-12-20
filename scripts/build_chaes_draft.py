@@ -406,31 +406,36 @@ def build_ground():
 
 
 def build_u4_complex():
-    """Unit 4 + old sarcophagus + machine hall - the hero mesh (~50%).
+    """Unit 4 + old sarcophagus + machine hall - the hero mesh (~45%).
 
-    Silhouette follows the reference photo of the old Shelter: tall damaged
-    west block, FLAT paneled facade whose top edge slopes down to the east
-    with deep dark vertical slots between base piers (the shadow rhythm in
-    the photo), a truss girder along the roofline, a machine hall almost as
-    tall as the facade, VT-2 vent stack with collar rings and dark crowns,
-    slender tower cranes and a lighting mast.
+    Silhouette follows the classic views of the old Shelter (the BBC 2006
+    photo of the sarcophagus with VT-2, chornobyl.in.ua VT-2 dismantling
+    set, the Stalker CNPP look): stepped mass with a tall damaged west
+    block, a steep white-edged roof incline, a FLAT paneled facade with
+    deep dark vertical slots between base piers, a truss girder along the
+    roofline, a machine hall almost as tall as the facade, the slender
+    STRIPED VT-2 stack (banded cylinder on an open lattice flare, capped
+    by a crown) rising behind the west block, a lattice tower crane, a
+    small crane and a lighting mast.
     """
     mb = MeshBuilder('u4_sarcophagus', mirror_x=18000)
     panel = 'sarc_panel'
 
     def top_at(x):
-        """Facade top edge: 2350 at the west block, sloping down to 1750 east."""
+        """Facade top edge: 2350 at the west block, steep incline down to
+        1750 by x=7400, flat east of that (the white-edged slope)."""
         if x <= 6100:
             return 2350
-        return 2350 - (x - 6100) * 600 / 2700
+        if x >= 7400:
+            return 1750
+        return 2350 - (x - 6100) * 600 / 1300
 
-    # --- tall west block (damaged top edge), built as strips to stay closed ---
+    # --- tall west block (broken/damaged skyline), strips keep it closed ---
     wx0, wx1 = 4800, 6100
     hs = []
-    for i in range(4):
+    for i, h in enumerate((2500, 2750, 2350, 2050)):
         x = wx0 + i * 325
         x2 = x + 325
-        h = 2300 - 100 * (1 + (i * 3) % 4)
         hs.append((x, x2, h))
         # south / north walls up to this strip's height
         face_grid(mb, (x2, 0, -1300), (x, 0, -1300), (x, h, -1300), (x2, h, -1300),
@@ -471,9 +476,11 @@ def build_u4_complex():
         # north wall
         face_grid(mb, (xa, 0, 1300), (xb, 0, 1300), (xb, yb - 250, 1300), (xa, ya - 250, 1300),
                   1, 5, panel, (0, 0, 1))
-        # sloped roof slab (north edge lower - shelter roof)
+        # sloped roof slab (north edge lower - shelter roof); the western
+        # incline is light concrete = the white-edged slope of the photos
+        roof_block = 'concrete' if xa < 7400 else 'roof_metal'
         face_grid(mb, (xa, ya - 250, 1300), (xb, yb - 250, 1300), (xb, yb, -1300), (xa, ya, -1300),
-                  1, 2, 'roof_metal', (0, 250, 2600))
+                  1, 2, roof_block, (0, 250, 2600))
     # east end wall of the body
     y_east = top_at(fx1)
     face_grid(mb, (fx1, 0, 1300), (fx1, 0, -1300), (fx1, y_east, -1300), (fx1, y_east - 250, 1300),
@@ -489,15 +496,15 @@ def build_u4_complex():
                   (x + 320, 1300, -1305), 1, 3, 'metal', (0, 0, -1))
         x += 320
 
-    # --- truss girder along the roofline over the west block (photo top-center) ---
-    box(mb, 5000, 6600, 2400, 2460, -1350, -1290,
+    # --- truss girder along the roofline over the west block (photo top) ---
+    box(mb, 5000, 6600, 2750, 2810, -1350, -1290,
         {'pz': ('metal', (8, 1)), 'mz': ('metal', (8, 1)), 'py': ('metal', (8, 1))})
-    box(mb, 5000, 6600, 2620, 2680, -1350, -1290,
+    box(mb, 5000, 6600, 2970, 3030, -1350, -1290,
         {'pz': ('metal', (8, 1)), 'mz': ('metal', (8, 1)), 'py': ('metal', (8, 1))})
     px_ = 5000
     while px_ <= 6600:
-        face_grid(mb, (px_ + 30, 2460, -1320), (px_ - 30, 2460, -1320), (px_ - 30, 2620, -1320),
-                  (px_ + 30, 2620, -1320), 1, 1, 'metal', (0, 0, -1))
+        face_grid(mb, (px_ + 30, 2810, -1320), (px_ - 30, 2810, -1320), (px_ - 30, 2970, -1320),
+                  (px_ + 30, 2970, -1320), 1, 1, 'metal', (0, 0, -1))
         px_ += 320
 
     # --- catwalk railing along the facade top edge ---
@@ -531,27 +538,49 @@ def build_u4_complex():
         {'pz': ('concrete_dark', (12, 1)), 'mz': ('concrete_dark', (12, 1)),
          'py': ('concrete_dark', (12, 1))})
 
-    # --- VT-2 vent stack: slender, tall, collar rings and dark crowns ---
+    # --- VT-2 vent stack: lattice flare + STRIPED cylinder + crown ---
+    # (BBC 2006 sarcophagus photo / chornobyl.in.ua VT-2 set: the banded
+    # white-rust cylinder sits on an open steel flare and wears a crown cap)
     scx, scz = 5500, 1900
-    box(mb, scx - 480, scx + 480, 0, 220, scz - 480, scz + 480,
+    box(mb, scx - 520, scx + 520, 0, 220, scz - 520, scz + 520,
         {'px': ('concrete_dark', (1, 1)), 'mx': ('concrete_dark', (1, 1)),
          'pz': ('concrete_dark', (1, 1)), 'mz': ('concrete_dark', (1, 1)),
          'py': ('concrete_dark', (1, 1))})
-    stack_frustum(mb, scx, scz, 220, 4900, 330, 285, 18, 'chimney')
-    for ry in (3500, 4150):
-        stack_frustum(mb, scx, scz, ry, ry + 120, 440, 440, 18, 'metal')
-        stack_frustum(mb, scx, scz, ry - 35, ry, 395, 440, 18, 'metal')
-    stack_frustum(mb, scx, scz, 4900, 5180, 440, 440, 18, 'metal')
-    disc(mb, scx, scz, 5180, 440, 18, 'metal', up=True)
-    stack_frustum(mb, scx, scz, 5180, 5330, 280, 250, 12, 'metal')
-    disc(mb, scx, scz, 5330, 250, 12, 'metal', up=True)
+    # open lattice flare (steel sleeve), wide at the roof, narrowing up
+    stack_frustum(mb, scx, scz, 220, 1500, 440, 285, 10, 'metal')
+    for ry in (620, 1080):
+        t = (ry - 220) / 1280.0
+        rr = 440 + (285 - 440) * t
+        stack_frustum(mb, scx, scz, ry, ry + 75, rr + 32, rr + 32, 10, 'metal')
+    # striped cylinder: 10 banded segments, white concrete / rust alternately
+    for i in range(10):
+        y0 = 1500 + i * 320
+        y1 = y0 + 320
+        r0 = 285 + (225 - 285) * (y0 - 1500) / 3200.0
+        r1 = 285 + (225 - 285) * (y1 - 1500) / 3200.0
+        stack_frustum(mb, scx, scz, y0, y1, r0, r1, 12, 'concrete' if i % 2 == 0 else 'chimney')
+    # collar ring where the cylinder meets the crown
+    stack_frustum(mb, scx, scz, 4700, 4790, 300, 300, 12, 'metal')
+    stack_frustum(mb, scx, scz, 4665, 4700, 232, 300, 12, 'metal')
+    # upper cylinder + crown ring + cap
+    stack_frustum(mb, scx, scz, 4790, 5080, 224, 214, 12, 'concrete')
+    stack_frustum(mb, scx, scz, 5080, 5200, 330, 330, 12, 'metal')
+    disc(mb, scx, scz, 5200, 330, 12, 'metal', up=True)
+    stack_frustum(mb, scx, scz, 5200, 5320, 200, 185, 10, 'metal')
+    disc(mb, scx, scz, 5320, 185, 10, 'metal', up=True)
 
-    # --- big tower crane (right of the stack, as in the photo) ---
+    # --- big lattice tower crane (right of the stack, as in the photo) ---
     kx, kz = 8100, -2400
     face_grid(mb, (kx + 130, 0, kz), (kx - 130, 0, kz), (kx - 130, 4200, kz), (kx + 130, 4200, kz),
               1, 6, 'metal', (0, 0, -1))
     face_grid(mb, (kx, 0, kz - 130), (kx, 0, kz + 130), (kx, 4200, kz + 130), (kx, 4200, kz - 130),
               1, 6, 'metal', (-1, 0, 0))
+    # lattice rungs on both mast planes (the visible cross-bracing rhythm)
+    for ry in range(500, 4200, 600):
+        box(mb, kx - 130, kx + 130, ry, ry + 28, kz - 12, kz + 12,
+            {'pz': ('metal', (2, 1)), 'mz': ('metal', (2, 1)), 'py': ('metal', (2, 1))})
+        box(mb, kx - 12, kx + 12, ry, ry + 28, kz - 130, kz + 130,
+            {'pz': ('metal', (2, 1)), 'mz': ('metal', (2, 1)), 'py': ('metal', (2, 1))})
     box(mb, kx, kx + 1900, 4020, 4100, kz - 45, kz + 45,
         {'pz': ('metal', (6, 1)), 'mz': ('metal', (6, 1)), 'py': ('metal', (6, 1))})
     box(mb, kx - 700, kx, 4020, 4100, kz - 45, kz + 45,
@@ -753,9 +782,9 @@ def write_config():
         "WORLD_TEXTURE=/gamedata/maps/chaes/chaes_atlas.png\r\n"
         "WORLD_SCALE=24\r\n"
         "\r\n"
-        "SKYBOX_2D=/sky/ss.png,0.6,-18,60\r\n"
-        "SKYBOX_REPEAT_X=4\r\n"
-        "SKYBOX_REPEAT_Y=2\r\n"
+        # Color sky: the draft ships no /sky/ss.png texture. SKYBOX_COLOR is the
+        # solid dome (matches the soft previews); ground color = fog horizon.
+        "SKYBOX_COLOR=150,153,158\r\n"
         "SKYBOX_GROUND_COLOR=74,130,206\r\n"
         "SKYBOX_ALWAYS=1\r\n"
         "\r\n"
@@ -765,7 +794,9 @@ def write_config():
         "CHUNK_SIZE=39000\r\n"
         "DELETE_IN_DISTANCE=1\r\n"
         "\r\n"
-        "START=240000,200,-124800;\r\n"
+        # Feet sit ON the ground plane (engine calcPart needs the point on a
+        # polygon or inside a room box: ground mesh y is [-40..0] model units).
+        "START=240000,0,-124800;\r\n"
         "\r\n"
         "FOGD=18000\r\n"
         "FOGCR=74\r\n"
@@ -817,6 +848,12 @@ def write_readme(report):
 Весь мир — один текстурный слот (slot 0): единственный атлас в WORLD_TEXTURE,
 все полигоны модели с material 0, других слотов нет.
 
+Структура для движка (HouseCreator): каждый меш — комната, ПОСЛЕДНИЙ меш —
+порталы (квады-связи между комнатами, в полигон-рендер не попадают). Портал
+связывает две комнаты, если его вершины совпадают с вершинами обеих (допуск 25
+мировых единиц). У нас: земля — комната 0, здания — комнаты, последний меш —
+силуэтные порталы здание↔земля (они же окно видимости для портального отсчёта).
+
 Сборка в игру
 -------------
 Сборка test/game jar с оверлеем (см. res/README.md):
@@ -849,7 +886,7 @@ def main():
     img = build_atlas()
     img.save(os.path.join(OUT_MAPDIR, 'chaes_atlas.png'))
 
-    meshes = [
+    zones = [
         build_u4_complex(),
         build_u1(),
         build_u2_u3(),
@@ -859,8 +896,32 @@ def main():
         build_checkpoint(),
         build_fence(),
         build_misc(),
-        build_ground(),
     ]
+    ground = build_ground()
+
+    # Engine HouseCreator convention: the LAST mesh of a world model is the
+    # PORTAL mesh (linking rooms for portal-culling visibility); every other
+    # mesh is a room. Portal quads link any two meshes whose vertices match
+    # within 25 world units. One silhouette quad per building links it to the
+    # ground room and gives the renderer a generous visibility window (portal
+    # projections are two-sided: no backface test).
+    portals = MeshBuilder('portals')
+    for mb in zones:
+        xs = [v[0] for v in mb.verts]
+        ys = [v[1] for v in mb.verts]
+        zs = [v[2] for v in mb.verts]
+        x0, x1, h, z0 = min(xs), max(xs), max(ys), min(zs)
+        a = portals.v(x0, 0, z0)
+        b = portals.v(x1, 0, z0)
+        c = portals.v(x1, h, z0)
+        d = portals.v(x0, h, z0)
+        portals.quad(a, b, c, d, 'metal')
+        for p in ((x0, 0, z0), (x1, 0, z0), (x1, h, z0), (x0, h, z0)):
+            mb.v(*p)      # shared coords on the building side
+            ground.v(*p)  # ...and on the ground side
+
+    # rooms: ground first, buildings next; portals LAST (engine convention).
+    meshes = [ground] + zones + [portals]
 
     out = bytearray()
     out += struct.pack('>i', len(meshes))

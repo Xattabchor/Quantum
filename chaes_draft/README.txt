@@ -19,17 +19,18 @@
 
 Геометрия и бюджет
 ------------------
-  u4_sarcophagus   quads=  844 tris=  30 verts= 1217  tri-equiv= 1718
-  u1_block         quads=  308 tris=   0 verts=  360  tri-equiv=  616
-  u2_u3            quads=  150 tris=   0 verts=  184  tri-equiv=  300
-  vent_stack       quads=   21 tris=  32 verts=   42  tri-equiv=   74
-  cooling_towers   quads=  160 tris=  40 verts=  242  tri-equiv=  360
-  admin            quads=   66 tris=   0 verts=   92  tri-equiv=  132
-  checkpoint       quads=   28 tris=   0 verts=   46  tri-equiv=   56
-  fence            quads=  166 tris=   0 verts=  248  tri-equiv=  332
-  misc_yard        quads=  142 tris=   0 verts=  232  tri-equiv=  284
-  ground           quads=  324 tris=   0 verts=  364  tri-equiv=  648
-  ИТОГО tri-equiv: 4520
+  ground           quads=  324 tris=   0 verts=  400  tri-equiv=  648
+  u4_sarcophagus   quads= 1016 tris=  22 verts= 1482  tri-equiv= 2054
+  u1_block         quads=  308 tris=   0 verts=  364  tri-equiv=  616
+  u2_u3            quads=  150 tris=   0 verts=  188  tri-equiv=  300
+  vent_stack       quads=   21 tris=  32 verts=   44  tri-equiv=   74
+  cooling_towers   quads=  160 tris=  40 verts=  246  tri-equiv=  360
+  admin            quads=   66 tris=   0 verts=   96  tri-equiv=  132
+  checkpoint       quads=   28 tris=   0 verts=   48  tri-equiv=   56
+  fence            quads=  166 tris=   0 verts=  250  tri-equiv=  332
+  misc_yard        quads=  142 tris=   0 verts=  235  tri-equiv=  284
+  portals          quads=    9 tris=   0 verts=   36  tri-equiv=   18
+  ИТОГО tri-equiv: 4874
 
 Раскладка: основной бюджет - 4-й блок со старым саркофагом (арка, обрушенная
 гребёнка западного фасада, мачта вентиляции, машинный зал), затем 1-й блок,
@@ -42,6 +43,12 @@
 полосы трубы, щебень). UV-байты 1:1 на блоки атласа (тексель = uv*size >> 8).
 Весь мир — один текстурный слот (slot 0): единственный атлас в WORLD_TEXTURE,
 все полигоны модели с material 0, других слотов нет.
+
+Структура для движка (HouseCreator): каждый меш — комната, ПОСЛЕДНИЙ меш —
+порталы (квады-связи между комнатами, в полигон-рендер не попадают). Портал
+связывает две комнаты, если его вершины совпадают с вершинами обеих (допуск 25
+мировых единиц). У нас: земля — комната 0, здания — комнаты, последний меш —
+силуэтные порталы здание↔земля (они же окно видимости для портального отсчёта).
 
 Сборка в игру
 -------------
