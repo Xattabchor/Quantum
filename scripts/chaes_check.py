@@ -145,9 +145,9 @@ def main():
     print('== previews ==')
     atlas = Image.open(ATLAS).convert('RGB')
     for name, cam, target, fov in (
-            ('preview_overview', (23000, 9500, -19000), (3000, 1200, 0), 1.15),
-            ('preview_sarcophagus', (1500, 900, -6500), (8500, 1300, 0), 1.3),
-            ('preview_road', (-11800, 550, -3150), (7500, 850, -2300), 1.1)):
+            ('preview_overview', (26000, 10500, -21000), (9500, 1300, 0), 1.15),
+            ('preview_sarcophagus', (10200, 420, -10500), (10500, 1350, 200), 1.3),
+            ('preview_road', (-11800, 550, -3150), (9500, 900, -2200), 1.1)):
         img = render(model, atlas, cam, target, fov)
         path = os.path.join(OUT_DOCS, name + '.png')
         img.save(path)

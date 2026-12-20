@@ -80,8 +80,8 @@ def build_atlas():
         return out - 0.5
 
     def f_concrete(w, h):
-        base = np.array([158, 156, 148])
-        g = smooth_noise(rng, w, h, 16) * 26 + _noise(rng, w, h, 6)
+        base = np.array([138, 141, 140])
+        g = smooth_noise(rng, w, h, 16) * 22 + _noise(rng, w, h, 6)
         rows = max(2, h // 8)
         prof = np.interp(np.arange(h), np.linspace(0, h - 1, rows),
                          smooth_noise(rng, rows, 1, 2).ravel() * 10)
@@ -110,7 +110,7 @@ def build_atlas():
 
     def f_grass(w, h):
         blot = smooth_noise(rng, w, h, 6)
-        px = np.array([76, 84, 52])[None, None, :] + blot[:, :, None] * 44
+        px = np.array([88, 86, 62])[None, None, :] + blot[:, :, None] * 38
         dirt = smooth_noise(rng, w, h, 14)
         px = px * (1 + dirt[:, :, None] * 0.35)
         return px + _noise(rng, w, h, 6)[:, :, None]
@@ -160,7 +160,7 @@ def build_atlas():
         px = np.zeros((h, w, 3))
         for y in range(h):
             for x in range(w):
-                px[y, x] = (196, 72, 58) if ((x + y * 2) // 10) % 2 == 0 else (210, 208, 200)
+                px[y, x] = (128, 66, 56) if ((x + y * 2) // 10) % 2 == 0 else (152, 148, 140)
         return px + _noise(rng, w, h, 5)[:, :, None]
 
     def f_rubble(w, h):
@@ -195,14 +195,17 @@ def build_atlas():
 # ------------------------------------------------------------- mesh build ---
 
 class MeshBuilder:
-    def __init__(self, name):
+    def __init__(self, name, mirror_x=None):
         self.name = name
+        self.mirror_x = mirror_x      # if set: x' = mirror_x - x (reflection)
         self.verts = []
         self.vmap = {}
         self.tris = []
         self.quads = []
 
     def v(self, x, y, z):
+        if self.mirror_x is not None:
+            x = self.mirror_x - x
         x, y, z = int(round(x)), int(round(y)), int(round(z))
         for c in (x, y, z):
             assert -32768 <= c <= 32767, f'{self.name}: coordinate {c} out of int16'
@@ -216,6 +219,10 @@ class MeshBuilder:
 
     def quad(self, a, b, c, d, block, normal=None):
         """Quad wound CCW seen from the side the normal points to."""
+        if self.mirror_x is not None:
+            a, b, c, d = d, c, b, a        # reflection reverses orientation
+            if normal is not None:
+                normal = (-normal[0], normal[1], normal[2])
         if normal is not None:
             va, vb, vc = self.verts[a], self.verts[b], self.verts[c]
             u = (vb[0] - va[0], vb[1] - va[1], vb[2] - va[2])
@@ -227,6 +234,10 @@ class MeshBuilder:
         self.quads.append(((a, b, c, d), block))
 
     def tri(self, a, b, c, block, normal=None):
+        if self.mirror_x is not None:
+            a, b, c = c, b, a
+            if normal is not None:
+                normal = (-normal[0], normal[1], normal[2])
         if normal is not None:
             va, vb, vc = self.verts[a], self.verts[b], self.verts[c]
             u = (vb[0] - va[0], vb[1] - va[1], vb[2] - va[2])
@@ -322,9 +333,10 @@ def box(mb, x0, x1, y0, y1, z0, z1, faces, nx=1, ny=1, nz=1):
                   a, b, block, (0, -1, 0))
 
 
-def window_wall(mb, x0, x1, y0, y1, z, nx, ny, wall_block, normal_z):
-    """Wall grid on plane z=const where some rows are window band."""
-    win_rows = {ny // 2 - 1} if ny >= 3 else set()
+def window_wall(mb, x0, x1, y0, y1, z, nx, ny, wall_block, normal_z, win_rows=None):
+    """Wall grid on plane z=const where some rows are window bands."""
+    if win_rows is None:
+        win_rows = {ny // 2 - 1} if ny >= 3 else set()
     for j in range(ny):
         block = 'glass' if j in win_rows else wall_block
         for i in range(nx):
@@ -352,10 +364,9 @@ def stack_frustum(mb, cx, cz, y0, y1, r0, r1, sides, block, phase=0.0):
     hi = ring(mb, cx, cz, y1, r1, sides, phase)
     for i in range(sides):
         j = (i + 1) % sides
-        va, vb = mb.verts[lo[i]], mb.verts[lo[j]]
-        # outward normal check uses the segment midpoint direction
-        nx, nz = (va[0] + vb[0]) / 2 - cx, (va[2] + vb[2]) / 2 - cz
-        mb.quad(lo[i], hi[i], hi[j], lo[j], block, (nx, 0, nz))
+        ang = phase + 2 * math.pi * (i + 0.5) / sides
+        n = (math.cos(ang), 0.0, math.sin(ang))
+        mb.quad(lo[i], hi[i], hi[j], lo[j], block, n)
     return lo, hi
 
 
@@ -395,84 +406,172 @@ def build_ground():
 
 
 def build_u4_complex():
-    """Unit 4 + old sarcophagus + machine hall - the hero mesh (~50%)."""
-    mb = MeshBuilder('u4_sarcophagus')
-    # --- old Shelter (саркофаг) over the reactor building ---
-    sx0, sx1, sz0, sz1 = 7000, 10200, -1300, 1300
-    base_top, sloped_top = 1350, 2350
-    tz = 850                     # trapezoid top half-depth
+    """Unit 4 + old sarcophagus + machine hall - the hero mesh (~50%).
+
+    Silhouette follows the reference photo of the old Shelter: tall damaged
+    west block, south facade with vertical ribs whose top edge slopes down to
+    the east, sloped roof behind, low cascade, long machine hall to the east,
+    VT-2 vent stack with crowns and collar rings right behind the west block,
+    tower cranes, roof catwalk and a lighting mast.
+    """
+    mb = MeshBuilder('u4_sarcophagus', mirror_x=18000)
     panel = 'sarc_panel'
-    # base vertical walls (panel grids)
-    face_grid(mb, (sx0, 0, sz1), (sx1, 0, sz1), (sx1, base_top, sz1), (sx0, base_top, sz1),
-              16, 6, panel, (0, 0, 1))
-    face_grid(mb, (sx1, 0, sz0), (sx0, 0, sz0), (sx0, base_top, sz0), (sx1, base_top, sz0),
-              16, 6, panel, (0, 0, -1))
-    face_grid(mb, (sx1, 0, sz1), (sx1, 0, sz0), (sx1, base_top, sz0), (sx1, base_top, sz1),
-              6, 6, 'concrete_dark', (1, 0, 0))
-    # sloped upper trapezoid
-    face_grid(mb, (sx0, base_top, sz1), (sx1, base_top, sz1), (sx1, sloped_top, tz), (sx0, sloped_top, tz),
-              16, 4, panel, (0, 2000, 900))
-    face_grid(mb, (sx1, base_top, sz0), (sx0, base_top, sz0), (sx0, sloped_top, -tz), (sx1, sloped_top, -tz),
-              16, 4, panel, (0, 2000, -900))
-    face_grid(mb, (sx0, sloped_top, tz), (sx1, sloped_top, tz), (sx1, sloped_top, -tz), (sx0, sloped_top, -tz),
-              16, 4, 'roof_metal', (0, 1, 0))
-    # east end of the trapezoid
-    mb.quad(mb.v(sx1, base_top, sz1), mb.v(sx1, base_top, -sz1), mb.v(sx1, sloped_top, -tz),
-            mb.v(sx1, sloped_top, tz), 'concrete_dark', (1, 0, 0))
-    # --- west facade slab (the famous face) with jagged breach on top ---
-    fx0, fx1 = 6900, 7000
-    face_grid(mb, (fx0, 0, -1400), (fx0, 0, 1400), (fx0, 2600, 1400), (fx0, 2600, -1400),
-              10, 10, panel, (-1, 0, 0))
-    face_grid(mb, (fx1, 0, 1400), (fx1, 0, -1400), (fx1, 2600, -1400), (fx1, 2600, 1400),
-              10, 10, panel, (1, 0, 0))
-    face_grid(mb, (fx0, 2600, 1400), (fx1, 2600, 1400), (fx1, 2600, -1400), (fx0, 2600, -1400),
-              3, 4, 'roof_metal', (0, 1, 0))
-    # jagged breach: stepped crenellation on the slab top edge
-    steps = 6
-    for i in range(steps):
-        z = -1400 + 2800 * i / steps
-        z2 = -1400 + 2800 * (i + 1) / steps
-        h = 2600 + 200 * (1 + (i * 3) % 5)
-        face_grid(mb, (fx0, 2600, z), (fx0, 2600, z2), (fx0, h, z2), (fx0, h, z),
-                  1, 1, panel, (-1, 0, 0))
-        face_grid(mb, (fx1, 2600, z2), (fx1, 2600, z), (fx1, h, z), (fx1, h, z2),
-                  1, 1, panel, (1, 0, 0))
-        face_grid(mb, (fx0, h, z2), (fx1, h, z2), (fx1, h, z), (fx0, h, z),
+
+    def top_at(x):
+        """Facade top edge: 2200 at the west block, sloping down to 1350 east."""
+        if x <= 6100:
+            return 2200
+        return 2200 - (x - 6100) * 850 / 2700
+
+    # --- tall west block (damaged top edge), built as strips to stay closed ---
+    wx0, wx1 = 4800, 6100
+    hs = []
+    for i in range(4):
+        x = wx0 + i * 325
+        x2 = x + 325
+        h = 2150 - 100 * (1 + (i * 3) % 4)
+        hs.append((x, x2, h))
+        # south / north walls up to this strip's height
+        face_grid(mb, (x2, 0, -1300), (x, 0, -1300), (x, h, -1300), (x2, h, -1300),
+                  1, 5, panel, (0, 0, -1))
+        face_grid(mb, (x, 0, 1300), (x2, 0, 1300), (x2, h, 1300), (x, h, 1300),
+                  1, 5, panel, (0, 0, 1))
+        # strip top
+        face_grid(mb, (x, h, 1300), (x2, h, 1300), (x2, h, -1300), (x, h, -1300),
                   1, 1, 'roof_metal', (0, 1, 0))
-        face_grid(mb, (fx1, 2600, z), (fx0, 2600, z), (fx0, h, z), (fx1, h, z),
-                  1, 1, 'concrete_dark', (0, 0, -1))
-    # --- vent mast + duct ---
-    box(mb, 6300, 6600, 0, 3150, -350, -50,
-        {'px': ('concrete_dark', (2, 8)), 'mx': ('concrete_dark', (2, 8)),
-         'pz': ('concrete_dark', (1, 8)), 'mz': ('concrete_dark', (1, 8)),
-         'py': ('metal', (1, 1))})
-    box(mb, 6550, 7050, 2350, 2700, -450, 150,
-        {'px': ('rust', (2, 1)), 'py': ('roof_metal', (2, 1)),
-         'pz': ('rust', (2, 1)), 'mz': ('rust', (2, 1))})
-    # --- buttresses along the base ---
-    for bx in (7600, 8600, 9600):
-        for sz in (-1, 1):
-            z0, z1 = (1300, 1550) if sz > 0 else (-1550, -1300)
-            box(mb, bx - 100, bx + 100, 0, 1500, z0, z1,
-                {'px': ('concrete_dark', (1, 4)), 'mx': ('concrete_dark', (1, 4)),
-                 ('pz' if sz > 0 else 'mz'): ('concrete_dark', (1, 4)),
-                 ('mz' if sz > 0 else 'pz'): ('concrete_dark', (1, 4)),
-                 'py': ('concrete_dark', (1, 1))})
-    # --- machine hall (машинный зал) ---
-    hx0, hx1, hz0, hz1 = 3600, 6900, -950, 950
-    window_wall(mb, hx0, hx1, 0, 1150, hz1, 13, 4, 'brick', +1)
-    window_wall(mb, hx0, hx1, 0, 1150, hz0, 13, 4, 'brick', -1)
-    face_grid(mb, (hx1, 0, hz1), (hx1, 0, hz0), (hx1, 1150, hz0), (hx1, 1150, hz1),
-              5, 4, 'brick', (1, 0, 0))
-    face_grid(mb, (hx0, 0, hz0), (hx0, 0, hz1), (hx0, 1150, hz1), (hx0, 1150, hz0),
-              5, 4, 'brick', (-1, 0, 0))
-    face_grid(mb, (hx0, 1150, hz1), (hx1, 1150, hz1), (hx1, 1150, hz0), (hx0, 1150, hz0),
-              10, 3, 'roof_metal', (0, 1, 0))
-    # roof vent boxes
-    for vx in (4400, 5400, 6300):
-        box(mb, vx - 150, vx + 150, 1150, 1330, -250, 250,
-            {'px': ('metal', (1, 1)), 'mx': ('metal', (1, 1)),
-             'pz': ('metal', (1, 1)), 'mz': ('metal', (1, 1)), 'py': ('metal', (1, 1))})
+        if i == 0:
+            face_grid(mb, (x, 0, -1300), (x, 0, 1300), (x, h, 1300), (x, h, -1300),
+                      2, 5, panel, (-1, 0, 0))
+    # x-direction risers between the damage steps
+    for i in range(3):
+        _, xb, ha = hs[i]
+        _, _, hb = hs[i + 1]
+        y0, y1 = min(ha, hb), max(ha, hb)
+        if ha > hb:
+            face_grid(mb, (xb, y0, 1300), (xb, y0, -1300), (xb, y1, -1300), (xb, y1, 1300),
+                      1, 1, panel, (1, 0, 0))
+        else:
+            face_grid(mb, (xb, y0, -1300), (xb, y0, 1300), (xb, y1, 1300), (xb, y1, -1300),
+                      1, 1, panel, (-1, 0, 0))
+    # full wall at x=wx1 closes the west block AND the body's open west end
+    face_grid(mb, (wx1, 0, -1300), (wx1, 0, 1300), (wx1, 2200, 1300), (wx1, 2200, -1300),
+              2, 5, panel, (-1, 0, 0))
+
+    # --- main shelter body: facade with ribs, top edge sloping down east ---
+    fx0, fx1 = 6100, 8800
+    segs = 9
+    for i in range(segs):
+        xa = fx0 + (fx1 - fx0) * i / segs
+        xb = fx0 + (fx1 - fx0) * (i + 1) / segs
+        ya, yb = top_at(xa), top_at(xb)
+        # south facade (the famous ribbed wall)
+        face_grid(mb, (xb, 0, -1300), (xa, 0, -1300), (xa, ya, -1300), (xb, yb, -1300),
+                  1, 5, panel, (0, 0, -1))
+        # north wall
+        face_grid(mb, (xa, 0, 1300), (xb, 0, 1300), (xb, yb - 250, 1300), (xa, ya - 250, 1300),
+                  1, 5, panel, (0, 0, 1))
+        # sloped roof slab (north edge lower - shelter roof)
+        face_grid(mb, (xa, ya - 250, 1300), (xb, yb - 250, 1300), (xb, yb, -1300), (xa, ya, -1300),
+                  1, 2, 'roof_metal', (0, 250, 2600))
+        # east step face between segments keeps the slope closed
+    # east end wall of the body
+    y_east = top_at(fx1)
+    face_grid(mb, (fx1, 0, 1300), (fx1, 0, -1300), (fx1, y_east, -1300), (fx1, y_east - 250, 1300),
+              4, 5, 'concrete_dark', (1, 0, 0))
+
+    # --- vertical ribs on the facade (the striped shadow rhythm) ---
+    x = fx0 + 200
+    while x < fx1 - 150:
+        t = top_at(x) - 120
+        box(mb, x - 90, x + 90, 0, t, -1390, -1300,
+            {'px': ('concrete_dark', (1, 4)), 'mx': ('concrete_dark', (1, 4)),
+             'mz': ('concrete_dark', (1, 4)), 'py': ('concrete_dark', (1, 1))})
+        x += 430
+
+    # --- catwalk railing along the facade top edge ---
+    for i in range(segs):
+        xa = fx0 + (fx1 - fx0) * i / segs
+        xb = fx0 + (fx1 - fx0) * (i + 1) / segs
+        ya, yb = top_at(xa), top_at(xb)
+        face_grid(mb, (xa, ya + 60, -1180), (xb, yb + 60, -1180), (xb, yb + 60, -1240), (xa, ya + 60, -1240),
+                  1, 1, 'metal', (0, 1, 0))
+        face_grid(mb, (xb, yb, -1240), (xa, ya, -1240), (xa, ya + 60, -1240), (xb, yb + 60, -1240),
+                  1, 1, 'metal', (0, 0, -1))
+
+    # --- cascade: lower block stepping east ---
+    box(mb, fx1, 9700, 0, 950, -1250, 1250,
+        {'pz': ('sarc_panel', (3, 4)), 'mz': ('sarc_panel', (3, 4)),
+         'px': ('concrete_dark', (3, 4)), 'mx': ('concrete_dark', (2, 4)),
+         'py': ('roof_metal', (3, 2))})
+
+    # --- machine hall: long, low, two window bands ---
+    hx0, hx1, hz0, hz1 = 9700, 13200, -950, 950
+    window_wall(mb, hx0, hx1, 0, 950, hz1, 12, 5, 'brick', +1, win_rows={1, 3})
+    window_wall(mb, hx0, hx1, 0, 950, hz0, 12, 5, 'brick', -1, win_rows={1, 3})
+    face_grid(mb, (hx1, 0, hz1), (hx1, 0, hz0), (hx1, 950, hz0), (hx1, 950, hz1),
+              4, 4, 'brick', (1, 0, 0))
+    face_grid(mb, (hx0, 0, hz0), (hx0, 0, hz1), (hx0, 950, hz1), (hx0, 950, hz0),
+              4, 4, 'brick', (-1, 0, 0))
+    face_grid(mb, (hx0, 950, hz1), (hx1, 950, hz1), (hx1, 950, hz0), (hx0, 950, hz0),
+              12, 3, 'roof_metal', (0, 1, 0))
+    # parapet strip along the hall roof edge
+    box(mb, hx0, hx1, 950, 1030, hz1 - 60, hz1,
+        {'pz': ('concrete_dark', (12, 1)), 'mz': ('concrete_dark', (12, 1)),
+         'py': ('concrete_dark', (12, 1))})
+
+    # --- VT-2 vent stack with collar rings and crown (behind the west block) ---
+    scx, scz = 5500, 1900
+    box(mb, scx - 550, scx + 550, 0, 220, scz - 550, scz + 550,
+        {'px': ('concrete_dark', (1, 1)), 'mx': ('concrete_dark', (1, 1)),
+         'pz': ('concrete_dark', (1, 1)), 'mz': ('concrete_dark', (1, 1)),
+         'py': ('concrete_dark', (1, 1))})
+    stack_frustum(mb, scx, scz, 220, 3200, 430, 385, 18, 'chimney')
+    for ry in (2350, 2850):
+        stack_frustum(mb, scx, scz, ry, ry + 130, 560, 560, 18, 'metal')
+        stack_frustum(mb, scx, scz, ry - 40, ry, 500, 560, 18, 'metal')
+    stack_frustum(mb, scx, scz, 3200, 3480, 560, 560, 18, 'metal')
+    disc(mb, scx, scz, 3480, 560, 18, 'metal', up=True)
+    stack_frustum(mb, scx, scz, 3480, 3620, 340, 300, 12, 'metal')
+    disc(mb, scx, scz, 3620, 300, 12, 'metal', up=True)
+
+    # --- big tower crane (right of the stack, as in the photo) ---
+    kx, kz = 8100, -2400
+    face_grid(mb, (kx + 130, 0, kz), (kx - 130, 0, kz), (kx - 130, 3100, kz), (kx + 130, 3100, kz),
+              1, 6, 'metal', (0, 0, -1))
+    face_grid(mb, (kx, 0, kz - 130), (kx, 0, kz + 130), (kx, 3100, kz + 130), (kx, 3100, kz - 130),
+              1, 6, 'metal', (-1, 0, 0))
+    box(mb, kx, kx + 1700, 2960, 3040, kz - 45, kz + 45,
+        {'pz': ('metal', (6, 1)), 'mz': ('metal', (6, 1)), 'py': ('metal', (6, 1))})
+    box(mb, kx - 650, kx, 2960, 3040, kz - 45, kz + 45,
+        {'pz': ('metal', (3, 1)), 'mz': ('metal', (3, 1)), 'py': ('metal', (3, 1))})
+    box(mb, kx - 650, kx - 450, 2880, 2980, kz - 130, kz + 130,
+        {'px': ('concrete_dark', (1, 1)), 'mx': ('concrete_dark', (1, 1)),
+         'pz': ('concrete_dark', (1, 1)), 'mz': ('concrete_dark', (1, 1))})
+    # hook cable + load line
+    face_grid(mb, (kx + 1565, 2150, kz - 6), (kx + 1550, 2150, kz - 6), (kx + 1550, 2960, kz - 6),
+              (kx + 1565, 2960, kz - 6), 1, 2, 'metal', (0, 0, -1))
+    box(mb, kx + 1500, kx + 1620, 2080, 2160, kz - 60, kz + 60,
+        {'px': ('metal', (1, 1)), 'mx': ('metal', (1, 1)),
+         'pz': ('metal', (1, 1)), 'mz': ('metal', (1, 1)), 'py': ('metal', (1, 1))})
+
+    # --- small crane far west (as in the photo's left edge) ---
+    mx2, mz2 = 4200, -2600
+    face_grid(mb, (mx2 + 90, 0, mz2), (mx2 - 90, 0, mz2), (mx2 - 90, 1250, mz2), (mx2 + 90, 1250, mz2),
+              1, 4, 'metal', (0, 0, -1))
+    face_grid(mb, (mx2, 0, mz2 - 90), (mx2, 0, mz2 + 90), (mx2, 1250, mz2 + 90), (mx2, 1250, mz2 - 90),
+              1, 4, 'metal', (-1, 0, 0))
+    box(mb, mx2 - 350, mx2 + 700, 1150, 1210, mz2 - 35, mz2 + 35,
+        {'pz': ('metal', (4, 1)), 'mz': ('metal', (4, 1)), 'py': ('metal', (4, 1))})
+
+    # --- lighting mast in front of the facade (the pole in the photo) ---
+    lx, lz = 7000, -1900
+    face_grid(mb, (lx + 35, 0, lz), (lx - 35, 0, lz), (lx - 35, 1450, lz), (lx + 35, 1450, lz),
+              1, 3, 'metal', (0, 0, -1))
+    face_grid(mb, (lx, 0, lz - 35), (lx, 0, lz + 35), (lx, 1450, lz + 35), (lx, 1450, lz - 35),
+              1, 3, 'metal', (-1, 0, 0))
+    box(mb, lx - 160, lx + 160, 1450, 1530, lz - 70, lz + 70,
+        {'px': ('metal', (1, 1)), 'mx': ('metal', (1, 1)),
+         'pz': ('metal', (1, 1)), 'mz': ('metal', (1, 1)), 'py': ('metal', (1, 1))})
     return mb
 
 
@@ -515,13 +614,15 @@ def build_u2_u3():
 
 def build_vent_stack():
     mb = MeshBuilder('vent_stack')
-    box(mb, 2000, 2450, 0, 220, -2050, -1600,
+    # the tall general vent stack behind Unit 3
+    cx, cz = 2900, 2200
+    box(mb, cx - 225, cx + 225, 0, 220, cz - 225, cz + 225,
         {'px': ('concrete_dark', (1, 1)), 'mx': ('concrete_dark', (1, 1)),
          'pz': ('concrete_dark', (1, 1)), 'mz': ('concrete_dark', (1, 1)),
          'py': ('concrete_dark', (1, 1))})
-    stack_frustum(mb, 2225, -1825, 220, 6250, 215, 130, 16, 'chimney')
-    disc(mb, 2225, -1825, 6250, 130, 16, 'metal', up=True)
-    disc(mb, 2225, -1825, 220, 215, 16, 'concrete_dark', up=False)
+    stack_frustum(mb, cx, cz, 220, 6250, 215, 130, 16, 'chimney')
+    disc(mb, cx, cz, 6250, 130, 16, 'metal', up=True)
+    disc(mb, cx, cz, 220, 215, 16, 'concrete_dark', up=False)
     return mb
 
 
@@ -612,6 +713,14 @@ def build_misc():
         box(mb, cx - s / 2, cx + s / 2, 0, s, cz - s / 2, cz + s / 2,
             {'px': ('rust', (1, 1)), 'mx': ('rust', (1, 1)),
              'pz': ('rust', (1, 1)), 'mz': ('rust', (1, 1)), 'py': ('rust', (1, 1))})
+    # low foreground shed (right of the start view, as in the reference photo)
+    box(mb, 8500, 9300, 0, 300, -5450, -4950,
+        {'pz': ('brick', (2, 1)), 'mz': ('brick', (2, 1)),
+         'px': ('brick', (1, 1)), 'mx': ('brick', (1, 1)),
+         'py': ('roof_metal', (2, 1))})
+    box(mb, 8650, 8950, 300, 340, -5250, -4950,
+        {'pz': ('metal', (1, 1)), 'mz': ('metal', (1, 1)),
+         'px': ('metal', (1, 1)), 'mx': ('metal', (1, 1)), 'py': ('metal', (1, 1))})
     # rubble piles near the sarcophagus breach side
     for rx, rz in ((6200, 900), (5900, 1200), (6500, 1300)):
         box(mb, rx - 300, rx + 300, 0, 120, rz - 250, rz + 250,
@@ -644,7 +753,7 @@ def write_config():
         "CHUNK_SIZE=39000\r\n"
         "DELETE_IN_DISTANCE=1\r\n"
         "\r\n"
-        "START=110400,200,-76800;\r\n"
+        "START=240000,200,-124800;\r\n"
         "\r\n"
         "FOGD=18000\r\n"
         "FOGCR=74\r\n"
