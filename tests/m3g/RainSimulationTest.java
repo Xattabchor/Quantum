@@ -88,5 +88,33 @@ public final class RainSimulationTest {
         w=rain(0);w.lighting=true;w.lightingTimes=new int[]{1000,2000};w.nextLighting=0;w.update(0,0,false);
         check(w.lastLighting>0 && w.nextLighting>w.lastLighting,"limited rain broke storm timer");
         System.out.println("PASS mixed snow remains active / retired-slot compaction+emission / roof+respawn / zoom flags / storm timing");
+
+        // Reverse lightning is a native screen-line batch rooted at the lower
+        // edge; every trunk/branch segment travels upward from its first point.
+        w=new WeatherGenerator(240,320,0,0,0,0,0,false,null,1,1,120,160,1,1);
+        w.setReverseLightning(true,8000);
+        check(w.lighting && w.nextLighting-w.lastLighting==8000,"reverse lightning interval wasn't applied exactly");
+        DirectX7 renderer=M3GTest.renderer();
+        ScreenLines bolt=w.prepareM3G(renderer);
+        check(bolt.count>30,"reverse lightning didn't produce a branching bolt");
+        boolean rooted=false,glow=false,core=false;
+        for(int i=0;i<bolt.count;i++) {
+            int x1=bolt.get(i,0),y1=bolt.get(i,1),x2=bolt.get(i,2),y2=bolt.get(i,3);
+            check(y2<y1,"reverse lightning branch didn't climb upward");
+            if(y1>=318) rooted=true;
+            if(bolt.get(i,5)==0x6ecbff) glow=true;
+            if(bolt.get(i,5)==0xffffff) core=true;
+        }
+        check(rooted && glow && core,"bolt lost ground root or layered glow/core");
+        renderer.destroy();
+        DirectX7 software=new DirectX7(240,320);
+        software.clearDisplay(0x123456);
+        w.lastLighting=System.currentTimeMillis();
+        w.lightingEffect(software,0);
+        boolean softwareBolt=false;
+        for(int pixel:software.display) if(pixel!=0x123456) {softwareBolt=true;break;}
+        check(softwareBolt,"Software master drawLine path didn't draw the reverse bolt");
+        software.destroy();
+        System.out.println("PASS LIGHTNING_REVERSE Software master drawLine / ground origin / upward branches / native glow+core batch");
     }
 }

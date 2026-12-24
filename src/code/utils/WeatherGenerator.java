@@ -20,6 +20,13 @@ public class WeatherGenerator {
   private float[] indexedCoords;
   private int[] indexedInfo;
   private Random rainRandom;
+  private boolean reverseLightning;
+  private int reverseLightningInterval;
+  private long reverseBoltSeed = Long.MIN_VALUE;
+  private final int[] reverseBolt = new int[256*4];
+  private int reverseBoltSegments;
+  private final int[] reverseBoltNodesX = new int[12];
+  private final int[] reverseBoltNodesY = new int[12];
 
   public void setRenderer(int renderer) {
       if(rendererMode!=renderer) {
@@ -127,6 +134,25 @@ public class WeatherGenerator {
       generate=0;
   }
   
+  /** Enable the ground-originating, upward-branching storm bolt mode.
+   * A positive interval is an exact strike period in milliseconds; zero keeps
+   * the existing randomized WEATHER_LIGHTING interval. */
+  public void setReverseLightning(boolean enabled,int interval) {
+      reverseLightning=enabled;
+      reverseLightningInterval=Math.max(0,interval);
+      if(enabled) {
+          lighting=true;
+          lastLighting=System.currentTimeMillis();
+          if(lightingTimes==null || lightingTimes.length<2)
+              lightingTimes=new int[] {4500,12000};
+          genNewLighting(null);
+      }
+  }
+
+  public void setReverseLightning(boolean enabled) {
+      setReverseLightning(enabled,0);
+  }
+
   public void clearBuffers() {
       activeParticles=null;
       
@@ -352,6 +378,11 @@ float yy=y*1.3f*3*frameTime/80/50;
   }
   
   public void genNewLighting(Random r) {
+      if(reverseLightning && reverseLightningInterval>0) {
+          lightingTwice=false;
+          nextLighting=lastLighting+reverseLightningInterval;
+          return;
+      }
       if(r==null) r = new Random();
       
       nextLighting = lastLighting + r.nextInt(lightingTimes[1]-lightingTimes[0])+lightingTimes[0];
@@ -403,10 +434,115 @@ float yy=y*1.3f*3*frameTime/80/50;
               if(size>1) nativeParticles.rect(x-size/2,y-size/2,size-1,size-1,color);
               else nativeParticles.rect(x,y,1,1,color);
           }
+          if(reverseLightning) addReverseLightning(nativeParticles);
           return nativeParticles;
       } catch(OutOfMemoryError ex) {
           throw ex; // No LCDUI fallback remains in the M3G-only build.
       }
+  }
+
+  private void addReverseLightning(ScreenLines lines) {
+      long age=System.currentTimeMillis()-lastLighting;
+      if(age<0 || age>=170) return;
+      buildReverseBolt();
+      int glowWidth=Math.max(2,screenWidth/100);
+      for(int i=0;i<reverseBoltSegments;i++) {
+          int p=i*4;
+          lines.line(reverseBolt[p],reverseBolt[p+1],reverseBolt[p+2],reverseBolt[p+3],glowWidth,0x6ecbff,false);
+          lines.line(reverseBolt[p],reverseBolt[p+1],reverseBolt[p+2],reverseBolt[p+3],1,0xffffff,false);
+      }
+  }
+
+  /** Software-renderer equivalent, following the master branch's direct
+   * DirectX7.drawLine weather effect path. Call from the Software frame pass. */
+  public void lightingEffect(DirectX7 g3d,float rotateX) {
+      if(!reverseLightning) return;
+      long age=System.currentTimeMillis()-lastLighting;
+      if(age<0 || age>=170) return;
+      buildReverseBolt();
+      int glowWidth=Math.max(2,screenWidth/100);
+      for(int i=0;i<reverseBoltSegments;i++) {
+          int p=i*4;
+          g3d.drawLine(reverseBolt[p]-1,reverseBolt[p+1],reverseBolt[p+2]-1,reverseBolt[p+3],glowWidth,0x6ecbff);
+          g3d.drawLine(reverseBolt[p]+1,reverseBolt[p+1],reverseBolt[p+2]+1,reverseBolt[p+3],glowWidth,0x6ecbff);
+      }
+      for(int i=0;i<reverseBoltSegments;i++) {
+          int p=i*4;
+          g3d.drawLine(reverseBolt[p],reverseBolt[p+1],reverseBolt[p+2],reverseBolt[p+3],1,0xffffff);
+      }
+  }
+
+  private void paintReverseLightning(Graphics g,int yOffset) {
+      long age=System.currentTimeMillis()-lastLighting;
+      if(age<0 || age>=170) return;
+      buildReverseBolt();
+      g.setColor(0x6ecbff);
+      for(int i=0;i<reverseBoltSegments;i++) {
+          int p=i*4,x1=reverseBolt[p],y1=reverseBolt[p+1]+yOffset;
+          int x2=reverseBolt[p+2],y2=reverseBolt[p+3]+yOffset;
+          g.drawLine(x1-1,y1,x2-1,y2);
+          g.drawLine(x1+1,y1,x2+1,y2);
+      }
+      g.setColor(0xffffff);
+      for(int i=0;i<reverseBoltSegments;i++) {
+          int p=i*4;
+          g.drawLine(reverseBolt[p],reverseBolt[p+1]+yOffset,
+                  reverseBolt[p+2],reverseBolt[p+3]+yOffset);
+      }
+      g.setColor(0xffffff);
+  }
+
+  /** Cached screen-space bolt: its trunk starts at the ground and every
+   * branch climbs away from it. Rebuild only when a new strike begins. */
+  private void buildReverseBolt() {
+      if(reverseBoltSeed==lastLighting) return;
+      reverseBoltSeed=lastLighting;
+      reverseBoltSegments=0;
+      Random r=new Random(lastLighting ^ (lastLighting>>>32));
+      int baseX=screenWidth/5+r.nextInt(Math.max(1,screenWidth*3/5));
+      int baseY=screenHeight-1;
+      int topY=Math.max(2,screenHeight/7);
+      int count=10;
+      reverseBoltNodesX[0]=baseX;reverseBoltNodesY[0]=baseY;
+      for(int i=1;i<count;i++) {
+          int y=baseY-(baseY-topY)*i/(count-1);
+          int x=reverseBoltNodesX[i-1]+r.nextInt(Math.max(1,screenWidth/12))-screenWidth/24;
+          reverseBoltNodesX[i]=Math.max(0,Math.min(screenWidth-1,x));
+          reverseBoltNodesY[i]=y;
+          addBoltSegment(reverseBoltNodesX[i-1],reverseBoltNodesY[i-1],
+                  reverseBoltNodesX[i],reverseBoltNodesY[i]);
+      }
+      int spread=Math.max(4,screenWidth/16);
+      for(int node=1;node<count-1;node++) {
+          if(r.nextInt(4)==0) continue;
+          int branches=1+(r.nextInt(4)==0?1:0);
+          for(int b=0;b<branches;b++) {
+              int x=reverseBoltNodesX[node],y=reverseBoltNodesY[node];
+              int direction=(b==0?(r.nextInt(2)==0?-1:1):(b==1?-1:1));
+              int steps=2+r.nextInt(3);
+              for(int k=0;k<steps && y>1;k++) {
+                  int nx=x+direction*(spread/steps+r.nextInt(Math.max(1,spread/steps+1)));
+                  int ny=y-Math.max(2,screenHeight/(18+r.nextInt(8)));
+                  nx=Math.max(0,Math.min(screenWidth-1,nx));
+                  ny=Math.max(0,ny);
+                  addBoltSegment(x,y,nx,ny);
+                  x=nx;y=ny;
+                  // Small upward forks off the first branch segment.
+                  if(k==0 && r.nextInt(3)==0) {
+                      int forkX=x+direction*(spread/2);
+                      int forkY=Math.max(0,y-screenHeight/12);
+                      addBoltSegment(x,y,Math.max(0,Math.min(screenWidth-1,forkX)),forkY);
+                  }
+              }
+          }
+      }
+  }
+
+  private void addBoltSegment(int x1,int y1,int x2,int y2) {
+      if(reverseBoltSegments>=reverseBolt.length/4) return;
+      int p=reverseBoltSegments++*4;
+      reverseBolt[p]=x1;reverseBolt[p+1]=y1;
+      reverseBolt[p+2]=x2;reverseBolt[p+3]=y2;
   }
 
   /** Successful native weather is never duplicated after flush. */
@@ -415,6 +551,7 @@ float yy=y*1.3f*3*frameTime/80/50;
       if(nativeWeather) {g.setColor(0xffffff);return;}
       paint(g,xx,false); // Bounded cheap fallback for empty native weather.
       paintCheapRain(g,xx);
+      if(reverseLightning) paintReverseLightning(g,xx);
   }
 
   private void paintCheapRain(Graphics g,int xx) {

@@ -410,10 +410,13 @@ public class LevelLoader {
         }
 
         String weatherType = getString("WEATHER", lvl, setting);
-        if(weatherType != null) {
+        int reverseLightningTime = getInt("WEATHER_LIGHTNING_REVERSE", lvl, setting, 0);
+        boolean reverseLightning = reverseLightningTime > 0
+                || "LIGHTNING_REVERSE".equals(weatherType);
+        if(weatherType != null || reverseLightning) {
             int particlesCount = getInt("WEATHER_PARTICLES_COUNT", lvl, setting, 170);
             
-            boolean isRain = weatherType.equals("RAIN");
+            boolean isRain = "RAIN".equals(weatherType);
             int[] colors = new int[4];
             colors[0] = 0xaabbdd; // Rain near colors
             colors[1] = 0x666666; // Rain far colors
@@ -433,8 +436,14 @@ public class LevelLoader {
             
             
             int[] lightingTimes = null;
-            userClrs = getString("WEATHER_LIGHTING", lvl, setting); //Lightings
+            userClrs = getString("WEATHER_LIGHTING", lvl, setting); //Lightning interval
             if(userClrs!=null) lightingTimes = GameIni.cutOnInts(userClrs, ',', ';');
+            if(reverseLightning && lightingTimes==null) {
+                if(reverseLightningTime>0)
+                    lightingTimes = new int[] {reverseLightningTime, reverseLightningTime+1};
+                else
+                    lightingTimes = new int[] {4500, 12000};
+            }
             
             int particlesSize = getInt("WEATHER_PARTICLES_SIZE", lvl, setting, isRain?22:4);
                     
@@ -445,7 +454,8 @@ public class LevelLoader {
                     isRain?4:particlesSize, isRain?particlesSize:22,
                     GameScreen.width / 2, GameScreen.height / 2, 
                     2, 10);
-            gs.wg.generate = (byte) (isRain?1:2);
+            gs.wg.generate = (byte) (weatherType==null?0:(isRain?1:2));
+            if(reverseLightning) gs.wg.setReverseLightning(true, reverseLightningTime);
             gs.wg.createParticles();
         }
 
