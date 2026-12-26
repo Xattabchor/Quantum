@@ -6,7 +6,7 @@ This is a Software-renderer patch for the repository's `master` source tree; it 
 
 - While the player is under a roof, maintain and update at most 16 rain particles. Clear the excess rain pool when entering the roof; normal outside weather resumes after leaving.
 - Draw only rain (no snow, ripple, or full-screen overlay) through currently visible portals that lead outside (`Portal.getRoom() == null`).
-- Clip to the projected portal bounds and test each rain streak against the projected portal polygon, so slanted edges do not expose rain over wall pixels.
+- Clip to the projected portal bounds and test each rain streak against the projected portal polygon, so slanted edges do not expose rain over wall pixels. For portals too close to project, use the parent viewport bounds already reported by the renderer instead of suppressing all rain.
 - Outside the roof, keep the original weather rendering path unchanged.
 
 ## Verification

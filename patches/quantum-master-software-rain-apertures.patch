@@ -67,7 +67,7 @@
          int cg = ((col1>>8)&0xff) * (100-mix) + ((col2>>8)&0xff) * mix;
 --- a/src/code/Gameplay/Map/Portal.java
 +++ b/src/code/Gameplay/Map/Portal.java
-@@ -79,6 +79,35 @@
+@@ -79,6 +79,38 @@
          return maxy;
      }
  
@@ -75,7 +75,10 @@
 +     * portal polygon. Rain uses this in addition to the rectangle clip so
 +     * slanted window edges never expose streaks over opaque wall pixels. */
 +    public final boolean containsScreenPoint(int x,int y) {
-+        if(size<3) return false;
++        // Portal.isVisible deliberately skips projection for portals very near
++        // the camera and marks their full parent viewport as visible (size=0).
++        // Match that established visibility rule instead of suppressing rain.
++        if(size<3) return x>=minx && x<=maxx && y>=miny && y<=maxy;
 +        boolean inside=false;
 +        int j=size-1;
 +        for(int i=0;i<size;j=i++) {
