@@ -106,7 +106,8 @@
 +      int depth=info[i*2+1];
 +      int size=(rainSize*(100-depth)+depth)/100;
 +      if(depth<0) size=rainSize*(100-depth)/100;
-+      return Math.max(1,size);
++      size=size*3/2;
++      return Math.max(5,size);
 +  }
 +
 +  /** Draw only a bounded set of rain streaks; caller clips Graphics to an
@@ -117,10 +118,9 @@
 +      for(int i=0;i<coords.length/2 && drawn<limit;i++) {
 +          if(info[i*2]!=1) continue;
 +          int depth=info[i*2+1];
-+          int size=(rainSize*(100-depth)+depth)/100;
-+          if(depth<0) size=rainSize*(100-depth)/100;
 +          if(depth<0) depth=0;
 +          if(depth>100) depth=100;
++          int size=windowRainSize(i);
 +          int x=(int)coords[i*2],y=(int)coords[i*2+1];
 +          int endX=x-size/4,endY=y+size;
 +          if(!portal.containsScreenSegment(x,y,endX,endY)) continue;
