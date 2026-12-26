@@ -8,7 +8,18 @@
  import code.Rendering.DirectX7;
  import java.util.Random;
  import javax.microedition.lcdui.Graphics;
-@@ -210,9 +211,13 @@
+@@ -38,6 +39,10 @@
+   public int rainSpeed; //Rain speed
+   public boolean isZoom=false;
+   public boolean lastUnderRoof;
++  private static final int WINDOW_RAIN_LIMIT=16;
++  private static final int WINDOW_RAIN_SAMPLES=5;
++  private final int[] windowRainBackground=new int[WINDOW_RAIN_LIMIT*WINDOW_RAIN_SAMPLES];
++  private final boolean[] windowRainCaptured=new boolean[WINDOW_RAIN_LIMIT];
+   
+   public final int horizonLine = -5;
+   //public int animationHorizonLine = 0;
+@@ -210,9 +215,13 @@
    public void update(int frameTime,int diry, boolean underRoof) {
        
        Random r = new Random();
@@ -24,7 +35,7 @@
            
            
            if(coords[i*2+1]<-2) coords[i*2+1]+=screenHeight-1;
-@@ -228,7 +233,7 @@
+@@ -228,7 +237,7 @@
           
            
            
@@ -33,12 +44,72 @@
                if(!lastUnderRoof) {
                    coords[i*2+1] = 0;
                    coords[i*2] = r.nextInt(screenWidth);
-@@ -363,7 +368,30 @@
+@@ -363,7 +372,90 @@
        }*/
    }
  
 -    public int mixColor(int col1, int col2, int mix) {
-+    /** Draw only a bounded set of rain streaks; caller clips Graphics to an
++  /** Snapshot the unobstructed software-render background at the limited
++   * rain streak samples. Call after the sky/background and before world meshes. */
++  public void captureWindowRainBackground(int[] display,int width,int height) {
++      for(int i=0;i<WINDOW_RAIN_LIMIT;i++) windowRainCaptured[i]=false;
++      if(generate!=1 || display==null || width<=0 || height<=0) return;
++      for(int i=0;i<WINDOW_RAIN_LIMIT && i<coords.length/2;i++) {
++          if(info[i*2]!=1) continue;
++          int size=windowRainSize(i);
++          int x1=(int)coords[i*2],y1=(int)coords[i*2+1];
++          int x2=x1-size/4,y2=y1+size;
++          boolean valid=true;
++          for(int s=0;s<WINDOW_RAIN_SAMPLES;s++) {
++              int x=x1+(x2-x1)*s/(WINDOW_RAIN_SAMPLES-1);
++              int y=y1+(y2-y1)*s/(WINDOW_RAIN_SAMPLES-1);
++              if(x<0 || x>=width || y<0 || y>=height) {valid=false;break;}
++              windowRainBackground[i*WINDOW_RAIN_SAMPLES+s]=display[y*width+x];
++          }
++          windowRainCaptured[i]=valid;
++      }
++  }
++
++  /** Paint a rain streak only if the software scene left all sample pixels
++   * unchanged from the saved sky/background; opaque world geometry masks it. */
++  public void paintRainThroughUncoveredPixels(Graphics g,int yOffset,
++          int[] display,int width,int height,int limit) {
++      if(generate!=1 || display==null || width<=0 || height<=0) return;
++      int drawn=0;
++      boolean light=lighting && System.currentTimeMillis()-lastLighting<135;
++      for(int i=0;i<WINDOW_RAIN_LIMIT && i<coords.length/2 && drawn<limit;i++) {
++          if(info[i*2]!=1 || !windowRainCaptured[i]) continue;
++          int size=windowRainSize(i);
++          int x1=(int)coords[i*2],y1=(int)coords[i*2+1];
++          int x2=x1-size/4,y2=y1+size;
++          boolean unobstructed=true;
++          for(int s=0;s<WINDOW_RAIN_SAMPLES;s++) {
++              int x=x1+(x2-x1)*s/(WINDOW_RAIN_SAMPLES-1);
++              int y=y1+(y2-y1)*s/(WINDOW_RAIN_SAMPLES-1);
++              if(x<0 || x>=width || y<0 || y>=height
++                      || display[y*width+x]!=windowRainBackground[i*WINDOW_RAIN_SAMPLES+s]) {
++                  unobstructed=false;break;
++              }
++          }
++          if(!unobstructed) continue;
++          int depth=info[i*2+1];
++          if(depth<0) depth=0;
++          if(depth>100) depth=100;
++          g.setColor(light?0xffffff:mixColor(rainColorNear,rainColorFar,depth));
++          g.drawLine(x1,y1+yOffset,x2,y2+yOffset);
++          drawn++;
++      }
++      g.setColor(0xffffff);
++  }
++
++  private int windowRainSize(int i) {
++      int depth=info[i*2+1];
++      int size=(rainSize*(100-depth)+depth)/100;
++      if(depth<0) size=rainSize*(100-depth)/100;
++      return Math.max(1,size);
++  }
++
++  /** Draw only a bounded set of rain streaks; caller clips Graphics to an
 +   * outside-facing portal/window rectangle. */
 +  public void paintWindowRain(Graphics g,int yOffset,int limit,Portal portal) {
 +      int drawn=0;
@@ -116,7 +187,7 @@
  import java.util.Vector;
  import javax.microedition.lcdui.Graphics;
  
-@@ -388,6 +389,28 @@
+@@ -388,6 +389,35 @@
          }
      }
  
@@ -142,19 +213,38 @@
 +        g.setClip(oldClipX,oldClipY,oldClipWidth,oldClipHeight);
 +    }
 +
++    /** Whether the current room traversal found any visible outside portal. */
++    public boolean hasVisibleExteriorPortal() {
++        for(int i=0;i<renderedPortals.size();i++)
++            if(((Portal)renderedPortals.elementAt(i)).getRoom()==null) return true;
++        return false;
++    }
++
      public final Vector getObjects() {
          tVec2.removeAllElements();
          for(int i=0; i<rooms.length; i++) {
 --- a/src/code/Gameplay/GameScreen.java
 +++ b/src/code/Gameplay/GameScreen.java
-@@ -461,7 +461,9 @@
+@@ -427,6 +427,8 @@
+                 scene.render(g, partsMass, player);
+             } else scene.render(g, renderFrom, player);
+ 
++            if(wg!=null && player.character.underRoof)
++                wg.captureWindowRainBackground(g3d.getDisplay(),g3d.getWidth(),g3d.getHeight());
+             g3d.render();
+             g3d.shootIntensity -= QFPS.frameTime;
+             if(g3d.shootIntensity < 0) g3d.shootIntensity = 0;
+@@ -461,7 +463,12 @@
  
          if(wg != null) {
              g.clipRect(0, screenY, g3d.getWidth(), g3d.getHeight());
 -            wg.paint(g, screenY);
-+            if(player.character.underRoof)
-+                scene.getHouse().paintWeatherThroughOpenPortals(g,wg,0,screenY,g3d.getWidth(),g3d.getHeight());
-+            else wg.paint(g, screenY);
++            if(player.character.underRoof) {
++                if(scene.getHouse().hasVisibleExteriorPortal())
++                    scene.getHouse().paintWeatherThroughOpenPortals(g,wg,0,screenY,g3d.getWidth(),g3d.getHeight());
++                else wg.paintRainThroughUncoveredPixels(g,screenY,g3d.getDisplay(),
++                        g3d.getWidth(),g3d.getHeight(),16);
++            } else wg.paint(g, screenY);
              g.clipRect(0, 0, width, height);
              if(!redrawInfo) g.setClip(0, screenY, width, g3d.getHeight());
          }
