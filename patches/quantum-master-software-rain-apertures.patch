@@ -1,0 +1,157 @@
+--- a/src/code/utils/WeatherGenerator.java
++++ b/src/code/utils/WeatherGenerator.java
+@@ -5,6 +5,7 @@
+  * @author Romash
+  */
+ import code.AI.Player;
++import code.Gameplay.Map.Portal;
+ import code.Rendering.DirectX7;
+ import java.util.Random;
+ import javax.microedition.lcdui.Graphics;
+@@ -210,9 +211,13 @@
+   public void update(int frameTime,int diry, boolean underRoof) {
+       
+       Random r = new Random();
++      int updateCount=coords.length/2;
++      if(underRoof && generate==1 && updateCount>16) {
++          if(!lastUnderRoof) for(int i=16;i<updateCount;i++) info[i*2]=0;
++          updateCount=16;
++      }
+       
+-      
+-      for(int i=0;i<coords.length/2;i++) { // Удаляем партиклы за экраном
++      for(int i=0;i<updateCount;i++) { // Удаляем партиклы за экраном
+           
+           
+           if(coords[i*2+1]<-2) coords[i*2+1]+=screenHeight-1;
+@@ -228,7 +233,7 @@
+          
+           
+           
+-          if(info[i*2]==0 && !underRoof) { // Генерируем новые партиклы
++          if(info[i*2]==0) { // Keep the exterior weather pool alive indoors
+               if(!lastUnderRoof) {
+                   coords[i*2+1] = 0;
+                   coords[i*2] = r.nextInt(screenWidth);
+@@ -363,7 +368,30 @@
+       }*/
+   }
+ 
+-    public int mixColor(int col1, int col2, int mix) {
++    /** Draw only a bounded set of rain streaks; caller clips Graphics to an
++   * outside-facing portal/window rectangle. */
++  public void paintWindowRain(Graphics g,int yOffset,int limit,Portal portal) {
++      int drawn=0;
++      boolean light=lighting && System.currentTimeMillis()-lastLighting<135;
++      for(int i=0;i<coords.length/2 && drawn<limit;i++) {
++          if(info[i*2]!=1) continue;
++          int depth=info[i*2+1];
++          int size=(rainSize*(100-depth)+depth)/100;
++          if(depth<0) size=rainSize*(100-depth)/100;
++          if(depth<0) depth=0;
++          if(depth>100) depth=100;
++          int x=(int)coords[i*2],y=(int)coords[i*2+1];
++          int endX=x-size/4,endY=y+size;
++          if(!portal.containsScreenSegment(x,y,endX,endY)) continue;
++          int color=light?0xffffff:mixColor(rainColorNear,rainColorFar,depth);
++          g.setColor(color);
++          g.drawLine(x,y+yOffset,endX,endY+yOffset);
++          drawn++;
++      }
++      g.setColor(0xffffff);
++  }
++
++  public int mixColor(int col1, int col2, int mix) {
+ 
+         int cr = ((col1>>16)&0xff) * (100-mix) + ((col2>>16)&0xff) * mix;
+         int cg = ((col1>>8)&0xff) * (100-mix) + ((col2>>8)&0xff) * mix;
+--- a/src/code/Gameplay/Map/Portal.java
++++ b/src/code/Gameplay/Map/Portal.java
+@@ -79,6 +79,35 @@
+         return maxy;
+     }
+ 
++    /** True when a viewport-space point lies inside this frame's projected
++     * portal polygon. Rain uses this in addition to the rectangle clip so
++     * slanted window edges never expose streaks over opaque wall pixels. */
++    public final boolean containsScreenPoint(int x,int y) {
++        if(size<3) return false;
++        boolean inside=false;
++        int j=size-1;
++        for(int i=0;i<size;j=i++) {
++            int xi=proj[i].sx,yi=proj[i].sy;
++            int xj=proj[j].sx,yj=proj[j].sy;
++            if((yi>y)!=(yj>y)) {
++                int crossing=xi+(xj-xi)*(y-yi)/(yj-yi);
++                if(x<crossing) inside=!inside;
++            }
++        }
++        return inside;
++    }
++
++    public final boolean containsScreenSegment(int x1,int y1,int x2,int y2) {
++        int dx=x2-x1,dy=y2-y1;
++        int steps=Math.max(Math.abs(dx),Math.abs(dy));
++        if(steps==0) return containsScreenPoint(x1,y1);
++        for(int i=0;i<=steps;i++) {
++            int x=x1+dx*i/steps,y=y1+dy*i/steps;
++            if(!containsScreenPoint(x,y)) return false;
++        }
++        return true;
++    }
++
+     public final boolean isVisible(DirectX7 g3d, int x1, int y1, int x2, int y2) {
+         Matrix cam = g3d.getCamera();
+ 
+--- a/src/code/Gameplay/Map/House.java
++++ b/src/code/Gameplay/Map/House.java
+@@ -8,6 +8,7 @@
+ import code.Rendering.DirectX7;
+ import code.Rendering.Texture;
+ import code.Math.Vector3D;
++import code.utils.WeatherGenerator;
+ import java.util.Vector;
+ import javax.microedition.lcdui.Graphics;
+ 
+@@ -388,6 +389,28 @@
+         }
+     }
+ 
++    /** Show exterior rain through visible sky/outside portals while indoors.
++     * Portals are clipped to their projected screen bounds; no rain is painted
++     * over opaque walls or the roof. */
++    public void paintWeatherThroughOpenPortals(Graphics g,WeatherGenerator weather,
++            int screenX,int screenY,int viewportWidth,int viewportHeight) {
++        if(weather==null || weather.generate!=1) return;
++        int oldClipX=g.getClipX(),oldClipY=g.getClipY();
++        int oldClipWidth=g.getClipWidth(),oldClipHeight=g.getClipHeight();
++        for(int i=0;i<renderedPortals.size();i++) {
++            Portal portal=(Portal)renderedPortals.elementAt(i);
++            if(portal.getRoom()!=null) continue;
++            int x1=Math.max(Math.max(0,portal.getMinX()),oldClipX-screenX);
++            int y1=Math.max(Math.max(0,portal.getMinY()),oldClipY-screenY);
++            int x2=Math.min(Math.min(viewportWidth,portal.getMaxX()),oldClipX+oldClipWidth-screenX);
++            int y2=Math.min(Math.min(viewportHeight,portal.getMaxY()),oldClipY+oldClipHeight-screenY);
++            if(x2<=x1 || y2<=y1) continue;
++            g.setClip(screenX+x1,screenY+y1,x2-x1,y2-y1);
++            weather.paintWindowRain(g,screenY,16,portal);
++        }
++        g.setClip(oldClipX,oldClipY,oldClipWidth,oldClipHeight);
++    }
++
+     public final Vector getObjects() {
+         tVec2.removeAllElements();
+         for(int i=0; i<rooms.length; i++) {
+--- a/src/code/Gameplay/GameScreen.java
++++ b/src/code/Gameplay/GameScreen.java
+@@ -461,7 +461,9 @@
+ 
+         if(wg != null) {
+             g.clipRect(0, screenY, g3d.getWidth(), g3d.getHeight());
+-            wg.paint(g, screenY);
++            if(player.character.underRoof)
++                scene.getHouse().paintWeatherThroughOpenPortals(g,wg,0,screenY,g3d.getWidth(),g3d.getHeight());
++            else wg.paint(g, screenY);
+             g.clipRect(0, 0, width, height);
+             if(!redrawInfo) g.setClip(0, screenY, width, g3d.getHeight());
+         }

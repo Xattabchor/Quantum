@@ -1,0 +1,16 @@
+# Software rain visible through exterior portals
+
+This is a Software-renderer patch for the repository's `master` source tree; it does not replace the branch's M3G renderer or its LCDUI fallback. Apply `patches/quantum-master-software-rain-apertures.patch` to a clean `master` checkout.
+
+## Behavior
+
+- While the player is under a roof, maintain and update at most 16 rain particles. Clear the excess rain pool when entering the roof; normal outside weather resumes after leaving.
+- Draw only rain (no snow, ripple, or full-screen overlay) through currently visible portals that lead outside (`Portal.getRoom() == null`).
+- Clip to the projected portal bounds and test each rain streak against the projected portal polygon, so slanted edges do not expose rain over wall pixels.
+- Outside the roof, keep the original weather rendering path unchanged.
+
+## Verification
+
+A CLDC build from the Software `master` sources succeeded against the Level41 resource archive: 115 classes, 1,457 code methods, 810 CLDC StackMap attributes, class version 47.0. The generated artifact is `downloads/Quantum_Software_Rain_Apertures.jar` (JAD alongside it). This is a rain-validation build; the existing reverse-lightning Software package remains separate and was not overwritten.
+
+The build completed, but no Nokia E65/emulator runtime test or hardware FPS measurement has been made. The 16-particle cap is a design limit, not a measured performance result.
